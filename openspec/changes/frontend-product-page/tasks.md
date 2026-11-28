@@ -13,8 +13,8 @@
 
 ## 3. Domain and design system
 
-- [ ] 3.1 Write `stockLabel` in `src/domain/stock.ts`, with tests for 0, 1, 5, 6 and 12 units. Verify: the tests pass.
-- [ ] 3.2 Add `ProductImage` to the design system, with tests for the photo, the fallback after an `error` event, priority versus lazy loading, and axe. Verify: the tests pass.
+- [x] 3.1 Write `stockLabel` in `src/domain/stock.ts`, with tests for 0, 1, 5, 6 and 12 units. Verify: the tests pass.
+- [x] 3.2 Add `ProductImage` to the design system, with tests for the photo, the fallback after an `error` event, priority versus lazy loading, and axe. Verify: the tests pass.
 
 ## 4. Store page
 
