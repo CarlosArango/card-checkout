@@ -6,8 +6,8 @@
 
 ## 2. Shared kernel
 
-- [ ] 2.1 Implement `src/shared/result.ts` (`ok`, `err`, `map`, `flatMap`, `mapErr`, `isOk`, `isErr`) with unit tests for both tracks of every function; verify the file reaches 100% coverage
-- [ ] 2.2 Implement `src/shared/errors.ts` (`DomainError` union and constructor functions for each variant) with a test asserting each constructor's `type` tag; verify `pnpm typecheck` passes
+- [x] 2.1 Implement `src/shared/result.ts` (`ok`, `err`, `map`, `flatMap`, `mapErr`, `isOk`, `isErr`) with unit tests for both tracks of every function; verify the file reaches 100% coverage
+- [x] 2.2 Implement `src/shared/errors.ts` (`DomainError` union and constructor functions for each variant) with a test asserting each constructor's `type` tag; verify `pnpm typecheck` passes
 
 ## 3. Domain
 
