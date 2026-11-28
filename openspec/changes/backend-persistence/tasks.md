@@ -14,8 +14,8 @@
 
 ## 3. Read repositories
 
-- [ ] 3.1 Add `EntitySchema`s and row↔domain mappers for the four tables
-- [ ] 3.2 Implement the TypeORM product, customer and delivery repositories; verify with tests for found, not found and malformed id
+- [x] 3.1 Add `EntitySchema`s and row↔domain mappers for the four tables
+- [x] 3.2 Implement the TypeORM product, customer and delivery repositories; verify with tests for found, not found and malformed id
 - [ ] 3.3 Implement `findById` and `findByIdempotencyKey` for transactions (with `deliveryId` from the join); verify with tests for found and not found
 
 ## 4. createPending
