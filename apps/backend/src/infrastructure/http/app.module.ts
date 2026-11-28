@@ -20,6 +20,9 @@ import { TypeOrmDeliveryRepository } from '../persistence/typeorm/delivery.repos
 import { TypeOrmProductRepository } from '../persistence/typeorm/product.repository';
 import { TypeOrmTransactionRepository } from '../persistence/typeorm/transaction.repository';
 import type { AppConfig } from './config';
+import { CustomersController } from './controllers/customers.controller';
+import { DeliveriesController } from './controllers/deliveries.controller';
+import { ProductsController } from './controllers/products.controller';
 import {
   CONFIG,
   CUSTOMERS,
@@ -37,7 +40,11 @@ export class AppModule implements OnApplicationShutdown {
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      controllers: [],
+      controllers: [
+        ProductsController,
+        CustomersController,
+        DeliveriesController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         {
