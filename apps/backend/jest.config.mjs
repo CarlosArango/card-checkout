@@ -5,6 +5,7 @@ export default {
   ...base,
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
+  globalSetup: '<rootDir>/src/test/global-setup.ts',
   transform: { '^.+\\.ts$': 'ts-jest' },
   collectCoverageFrom: [
     'src/**/*.ts',

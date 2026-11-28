@@ -175,6 +175,14 @@ describe('CreateAndPayTransaction', () => {
     });
   });
 
+  it('returns the stored transaction when another request finalized it first', async () => {
+    const { useCase, transactions, gateway } = setup();
+    gateway.charge.mockResolvedValue(ok({ gatewayTransactionId: 'g1', status: 'DECLINED' }));
+    const winner = aTransaction({ status: 'APPROVED', gatewayTransactionId: 'g1' });
+    transactions.applyResolution.mockResolvedValue(winner);
+    expect(await useCase.execute(input)).toEqual(ok(winner));
+  });
+
   it('refuses to resolve a recorded transaction that is no longer pending', async () => {
     const { useCase, transactions } = setup();
     transactions.createPending.mockResolvedValue(ok(aTransaction({ status: 'APPROVED' })));

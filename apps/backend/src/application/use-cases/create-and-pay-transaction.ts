@@ -78,8 +78,7 @@ export class CreateAndPayTransaction {
 
     const resolution = resolveTransaction(pending, outcome);
     if (!resolution.ok) return resolution;
-    await transactions.applyResolution(resolution.value);
-    return ok(resolution.value.transaction);
+    return ok(await transactions.applyResolution(resolution.value));
   }
 
   private async recordedBy(idempotencyKey: string): Promise<Transaction> {

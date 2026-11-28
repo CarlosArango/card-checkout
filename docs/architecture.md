@@ -223,8 +223,11 @@ src/
 | `transactions` | id, reference, idempotency_key, product_id, customer_id, quantity, amount_in_cents, base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status, gateway_transaction_id, card_brand, card_last4, created_at, updated_at | `UNIQUE (reference)`, `UNIQUE (idempotency_key)`, FKs to products and customers, `status IN (PENDING, APPROVED, DECLINED, ERROR)` |
 | `deliveries`   | id, transaction_id, customer_id, recipient_name, phone, address, city, region, postal_code, status                                                                                                                           | FKs; `status IN (PENDING, ASSIGNED, CANCELLED)`                                                                                   |
 
-- Money is always **integer cents, COP**.
-- TypeORM migrations and a seed of test products.
+- Money is always **integer cents, COP** (`integer` columns, up to about 21M COP per value).
+- Hand-written TypeORM migrations; a seed migration inserts the test products.
+- Persistence models use `EntitySchema` (no decorators); the domain types stay ORM-free.
+- `applyResolution` updates the transaction only `WHERE status = 'PENDING'` and applies the stock and delivery effects only if that row changed, so concurrent polls finalize a transaction once. It returns the stored transaction, so a request that loses the race returns the winner's state.
+- Backend tests run against a real PostgreSQL (`TEST_DATABASE_URL`), locally and as a CI service container.
 
 ### Gateway integration (sandbox)
 
@@ -245,6 +248,7 @@ PAYMENT_PRIVATE_KEY=
 PAYMENT_INTEGRITY_SECRET=
 PAYMENT_EVENTS_SECRET=        # unused for now (webhook left out, YAGNI)
 DATABASE_URL=
+TEST_DATABASE_URL=            # tests only; name must end in _test
 BASE_FEE_IN_CENTS=250000
 DELIVERY_FEE_IN_CENTS=800000
 # frontend

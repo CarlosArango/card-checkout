@@ -4,11 +4,16 @@
   "type": "commonjs",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "pg": "catalog:",
+    "typeorm": "catalog:"
   },
   "devDependencies": {
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "jest": "catalog:",
     "ts-jest": "catalog:",
     "typescript": "catalog:"

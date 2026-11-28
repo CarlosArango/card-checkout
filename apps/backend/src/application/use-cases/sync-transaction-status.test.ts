@@ -35,6 +35,15 @@ describe('SyncTransactionStatus', () => {
     });
   });
 
+  it('returns the stored transaction when another request finalized it first', async () => {
+    const { useCase, transactions, gateway } = setup();
+    transactions.findById.mockResolvedValue(aTransaction({ gatewayTransactionId: 'g1' }));
+    gateway.getStatus.mockResolvedValue(ok('DECLINED'));
+    const winner = aTransaction({ status: 'APPROVED', gatewayTransactionId: 'g1' });
+    transactions.applyResolution.mockResolvedValue(winner);
+    expect(await useCase.execute('t1')).toEqual(ok(winner));
+  });
+
   it('returns a transaction the gateway still reports pending unchanged', async () => {
     const { useCase, transactions, gateway } = setup();
     const stored = aTransaction({ gatewayTransactionId: 'g1' });

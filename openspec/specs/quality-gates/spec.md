@@ -83,3 +83,17 @@ Developers SHALL be able to run each CI check locally with one root command per 
 
 - **WHEN** a developer runs the root `format:check`, `lint`, `typecheck` or `test` script
 - **THEN** the check runs across all workspace packages and exits non-zero on the same conditions that fail CI
+
+### Requirement: Database tests run in CI
+
+CI SHALL provide a PostgreSQL database of the same major version as local development, so tests that need a database run on every pull request and push to `main` and count toward the coverage threshold.
+
+#### Scenario: Pull request with database tests
+
+- **WHEN** CI runs the test step
+- **THEN** a PostgreSQL database is reachable by the tests and the database tests run instead of being skipped
+
+#### Scenario: Database not reachable
+
+- **WHEN** the tests that need a database cannot connect to it
+- **THEN** the test step fails rather than skipping them
