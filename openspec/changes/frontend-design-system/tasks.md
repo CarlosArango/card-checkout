@@ -32,5 +32,5 @@ Each component gets a test for its behavior and a `jest-axe` check.
 ## 5. Preview, docs and checks
 
 - [ ] 5.1 Build `DesignSystemPreview` with every component and state, and check it in the browser at 375 px and 1024 px
-- [ ] 5.2 Update the README (run the frontend) and `docs/architecture.md` (the design section rewritten for Tiendita, IconButton and Chip in the component list, the contrast check done, `formatCop`)
-- [ ] 5.3 Run format check, lint, typecheck and tests with coverage over 80% for the frontend, then a build
+- [x] 5.2 Update the README (run the frontend) and `docs/architecture.md` (the design section rewritten for Tiendita, IconButton and Chip in the component list, the contrast check done, `formatCop`)
+- [x] 5.3 Run format check, lint, typecheck and tests with coverage over 80% for the frontend, then a build
