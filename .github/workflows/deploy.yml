@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # Skips until the one-time setup has set AWS_DEPLOY_ROLE_ARN.
+    if: >-
+      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,5 +47,5 @@ jobs:
           -c budgetEmail="$BUDGET_EMAIL"
         env:
           PAYMENT_GATEWAY: ${{ vars.PAYMENT_GATEWAY || 'fake' }}
-          PAYMENT_API_URL: ${{ vars.PAYMENT_API_URL }}
-          BUDGET_EMAIL: ${{ vars.BUDGET_EMAIL }}
+          PAYMENT_API_URL: ${{ secrets.PAYMENT_API_URL }}
+          BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}

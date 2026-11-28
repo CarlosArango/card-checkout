@@ -315,7 +315,7 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
 - **Packaging:** esbuild can't emit decorator metadata, so `infra/scripts/bundle.mjs` bundles the backend's `tsc` output (`dist/lambda.js`, `dist/migrate-lambda.js`) into `infra/build/`. `swagger-ui-dist` is copied next to the API bundle.
 - **NAT:** a Lambda inside the VPC (to reach RDS) loses internet access and must reach the gateway. `NatProvider.instanceV2` with `t4g.nano` (≈ USD 7/month) replaces a managed NAT Gateway (≈ USD 37/month).
 - **Connections:** a 1-connection pool (`DATABASE_POOL_SIZE=1`) reused across invocations; no RDS Proxy.
-- **Deploy:** `.github/workflows/deploy.yml` runs after CI succeeds on a push to `main` (or by hand), one at a time. It assumes the OIDC role (no stored keys) and runs `cdk deploy` with context from repository variables.
+- **Deploy:** `.github/workflows/deploy.yml` runs after CI succeeds on a push to `main` (or by hand), one at a time. It assumes the OIDC role (no stored keys) and runs `cdk deploy` with context from repository variables and secrets (the sandbox URL and the budget email are secrets, so they stay out of the public logs). It skips until `AWS_DEPLOY_ROLE_ARN` is set.
 - **Estimated cost:** ≈ USD 20–25/month. `cdk destroy` after evaluation.
 - **Local:** `docker compose up` (PostgreSQL only) + `pnpm dev`.
 

@@ -152,25 +152,29 @@ describe('CardCheckoutStack', () => {
       }
     });
 
-    it('may read only the database secret and the payment parameters path', () => {
-      template.hasResourceProperties('AWS::IAM::Policy', {
-        PolicyDocument: {
-          Statement: Match.arrayWith([
-            Match.objectLike({
-              Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
-            }),
-            Match.objectLike({
-              Action: 'ssm:GetParametersByPath',
-              Resource: {
-                'Fn::Join': [
-                  '',
-                  Match.arrayWith([Match.stringLikeRegexp(':parameter/card-checkout/payment$')]),
-                ],
-              },
-            }),
-          ]),
+    it('may each read only the database secret and the payment parameters path', () => {
+      const readers = template.findResources('AWS::IAM::Policy', {
+        Properties: {
+          PolicyDocument: {
+            Statement: Match.arrayWith([
+              Match.objectLike({
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+              }),
+              Match.objectLike({
+                Action: 'ssm:GetParametersByPath',
+                Resource: {
+                  'Fn::Join': [
+                    '',
+                    Match.arrayWith([Match.stringLikeRegexp(':parameter/card-checkout/payment$')]),
+                  ],
+                },
+              }),
+            ]),
+          },
         },
       });
+      // Both the API and the migrate function load their config through loadAwsEnv.
+      expect(Object.keys(readers)).toHaveLength(2);
     });
 
     it('runs migrations as a deploy trigger after the database', () => {

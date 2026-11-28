@@ -76,7 +76,11 @@ The infrastructure lives in `infra/` (AWS CDK, `us-east-1`). See [the architectu
 
 ### One-time setup
 
-With AWS credentials for the account in your shell:
+With AWS credentials for the account in your shell (every CDK command synthesizes both stacks, so it needs the frontend build first):
+
+```bash
+pnpm --filter @card-checkout/frontend build
+```
 
 ```bash
 pnpm --filter @card-checkout/infra exec cdk bootstrap aws://<account-id>/us-east-1
@@ -86,14 +90,14 @@ pnpm --filter @card-checkout/infra exec cdk bootstrap aws://<account-id>/us-east
 pnpm --filter @card-checkout/infra deploy:oidc -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
 ```
 
-The second command prints `DeployRoleArn`. In the repository's **Settings → Secrets and variables → Actions → Variables**, set:
+The last command prints `DeployRoleArn`. In the repository's **Settings → Secrets and variables → Actions**, set these. The repository is public, so the sandbox URL and the email are secrets: they stay out of the workflow logs.
 
-| Variable              | Value                                                         |
-| --------------------- | ------------------------------------------------------------- |
-| `AWS_DEPLOY_ROLE_ARN` | The `DeployRoleArn` output                                    |
-| `PAYMENT_API_URL`     | The gateway sandbox base URL (`https://sandbox.<domain>/v1`)  |
-| `BUDGET_EMAIL`        | Where the monthly budget alert goes                           |
-| `PAYMENT_GATEWAY`     | `fake` (default) or `sandbox` once the parameters below exist |
+| Name                  | Kind     | Value                                                            |
+| --------------------- | -------- | ---------------------------------------------------------------- |
+| `AWS_DEPLOY_ROLE_ARN` | Variable | The `DeployRoleArn` output; the Deploy workflow skips without it |
+| `PAYMENT_GATEWAY`     | Variable | `fake` (default) or `sandbox` once the parameters below exist    |
+| `PAYMENT_API_URL`     | Secret   | The gateway sandbox base URL (`https://sandbox.<domain>/v1`)     |
+| `BUDGET_EMAIL`        | Secret   | Where the monthly budget alert goes                              |
 
 To use the real sandbox, store the sandbox keys as SSM parameters (SecureString) and set `PAYMENT_GATEWAY=sandbox`:
 

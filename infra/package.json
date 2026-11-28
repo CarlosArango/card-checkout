@@ -7,8 +7,8 @@
     "bundle": "pnpm --filter @card-checkout/backend build && node scripts/bundle.mjs",
     "synth": "pnpm bundle && pnpm build && cdk synth --quiet",
     "deploy": "pnpm bundle && pnpm build && cdk deploy CardCheckoutStack --require-approval never",
-    "deploy:oidc": "pnpm build && cdk deploy CardCheckoutGithubOidc",
-    "destroy": "pnpm build && cdk destroy CardCheckoutStack",
+    "deploy:oidc": "pnpm bundle && pnpm build && cdk deploy CardCheckoutGithubOidc",
+    "destroy": "pnpm bundle && pnpm build && cdk destroy CardCheckoutStack",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },

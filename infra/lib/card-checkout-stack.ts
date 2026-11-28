@@ -110,19 +110,6 @@ export class CardCheckoutStack extends Stack {
       code: lambda.Code.fromAsset(props.apiCodeDir),
       timeout: Duration.seconds(15),
     });
-    databaseSecret.grantRead(api);
-    api.addToRolePolicy(
-      new PolicyStatement({
-        actions: ['ssm:GetParametersByPath'],
-        resources: [
-          Stack.of(this).formatArn({
-            service: 'ssm',
-            resource: 'parameter',
-            resourceName: PAYMENT_PARAMETERS_PATH.slice(1),
-          }),
-        ],
-      }),
-    );
 
     // Runs after the database exists, and again whenever the bundle (and so the migrations) changes.
     const migrate = new TriggerFunction(this, 'MigrateFunction', {
@@ -131,7 +118,22 @@ export class CardCheckoutStack extends Stack {
       timeout: Duration.minutes(2),
       executeAfter: [database],
     });
-    databaseSecret.grantRead(migrate);
+
+    // Both functions load their config through loadAwsEnv: the secret, then the payment parameters.
+    const readPaymentParameters = new PolicyStatement({
+      actions: ['ssm:GetParametersByPath'],
+      resources: [
+        Stack.of(this).formatArn({
+          service: 'ssm',
+          resource: 'parameter',
+          resourceName: PAYMENT_PARAMETERS_PATH.slice(1),
+        }),
+      ],
+    });
+    for (const fn of [api, migrate]) {
+      databaseSecret.grantRead(fn);
+      fn.addToRolePolicy(readPaymentParameters);
+    }
 
     const httpApi = new HttpApi(this, 'HttpApi', {
       createDefaultStage: false,
