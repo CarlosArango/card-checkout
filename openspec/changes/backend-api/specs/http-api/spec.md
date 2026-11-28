@@ -1,0 +1,156 @@
+# Spec Delta
+
+## Purpose
+
+Defines the public HTTP interface of the backend: which routes exist and what they return, how requests are validated, how errors are reported, how card data is treated at the boundary, how the API is documented, which headers protect it, and how it is configured at startup.
+
+## ADDED Requirements
+
+### Requirement: Resources are exposed under a versioned path
+
+The API SHALL serve these routes under `/api/v1`:
+
+- `GET /products`;
+- `GET /products/:id`;
+- `POST /transactions`;
+- `GET /transactions/:id`;
+- `GET /customers/:id`;
+- `GET /deliveries/:id`.
+
+Each SHALL return JSON shaped as the shared contract types. Money SHALL always be in integer cents.
+
+#### Scenario: List products
+
+- **WHEN** a client requests `GET /api/v1/products`
+- **THEN** the response is 200 with every product, each with its stock
+
+#### Scenario: Get a product
+
+- **WHEN** a client requests `GET /api/v1/products/:id` for an existing product
+- **THEN** the response is 200 with the product, the base fee and the delivery fee
+
+#### Scenario: Create a transaction
+
+- **WHEN** a client sends a valid `POST /api/v1/transactions` with an `Idempotency-Key` header
+- **THEN** the response is 201 with the transaction's id, reference, status, totals, card brand and last four digits
+
+#### Scenario: Get a transaction, customer or delivery
+
+- **WHEN** a client requests an existing transaction, customer or delivery by id
+- **THEN** the response is 200 with that resource
+
+### Requirement: Domain errors map to HTTP status codes
+
+A failed request SHALL return the status code for its error, with a JSON body holding the status code, a human-readable message and a machine-readable `code` equal to the error type:
+
+- `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound` and `DeliveryNotFound` map to 404;
+- `InsufficientStock` and `InvalidStatusTransition` map to 409.
+
+An unexpected failure SHALL return 500 with a generic message and no internal details.
+
+#### Scenario: Unknown resource
+
+- **WHEN** a client requests a product, transaction, customer or delivery by a well-formed id that does not exist
+- **THEN** the response is 404 with the matching not-found code
+
+#### Scenario: Out of stock
+
+- **WHEN** a client creates a transaction for a product with no stock left
+- **THEN** the response is 409 with code `InsufficientStock`
+
+#### Scenario: Unexpected failure
+
+- **WHEN** handling a request throws an unexpected error
+- **THEN** the response is 500 and the body contains no stack trace, SQL or error details
+
+### Requirement: Requests are validated at the boundary
+
+The API SHALL reject a request with 400 before it reaches a use case in any of these cases:
+
+- a path id is not a UUID;
+- the `Idempotency-Key` header is missing or not a UUID;
+- the body has unknown fields;
+- a required field is missing or out of range.
+
+The quantity SHALL be exactly 1, the card's last four SHALL be four digits, and installments SHALL be an integer from 1 to 36. Customer emails SHALL be trimmed and lowercased before use.
+
+#### Scenario: Malformed id
+
+- **WHEN** a client requests `GET /api/v1/products/not-a-uuid`
+- **THEN** the response is 400
+
+#### Scenario: Missing idempotency key
+
+- **WHEN** a client sends `POST /api/v1/transactions` without an `Idempotency-Key` header
+- **THEN** the response is 400 and no transaction is recorded
+
+#### Scenario: Unknown or invalid fields
+
+- **WHEN** the body has an unknown field, a quantity other than 1, or a last four that is not four digits
+- **THEN** the response is 400 and no transaction is recorded
+
+#### Scenario: Email casing
+
+- **WHEN** two purchases use the same email with different casing or surrounding spaces
+- **THEN** both are recorded for the same customer
+
+### Requirement: Card token only passes through the API
+
+The API SHALL accept only the card token, brand and last four digits. It SHALL pass the token to the payment gateway, and SHALL never store it, return it, include it in an error message or use a real-looking token in the API documentation. A card number or CVC in the body SHALL be rejected as an unknown field.
+
+#### Scenario: Token not echoed
+
+- **WHEN** a transaction is created with a card token
+- **THEN** neither the response nor the stored transaction contains the token
+
+#### Scenario: Token not echoed on validation failure
+
+- **WHEN** a request with a card token fails validation
+- **THEN** the 400 response body does not contain the token
+
+#### Scenario: Card number sent
+
+- **WHEN** a client sends a card number or CVC in the body
+- **THEN** the response is 400
+
+### Requirement: API documentation is public
+
+The API SHALL serve an interactive OpenAPI UI at `/api/docs` and the OpenAPI JSON document at `/api/docs-json`. Every route, request body, header and response SHALL be described.
+
+#### Scenario: OpenAPI document
+
+- **WHEN** a client requests `/api/docs-json`
+- **THEN** the response is an OpenAPI document listing all six routes and the `Idempotency-Key` header
+
+### Requirement: Responses carry security headers and restricted CORS
+
+Every response SHALL include standard security headers (at least `X-Content-Type-Options: nosniff`, a frame-blocking policy and no `X-Powered-By`). CORS SHALL allow only the configured frontend origin and the `Content-Type` and `Idempotency-Key` request headers.
+
+#### Scenario: Security headers
+
+- **WHEN** a client calls any route
+- **THEN** the response has `X-Content-Type-Options: nosniff` and no `X-Powered-By` header
+
+#### Scenario: Allowed origin
+
+- **WHEN** a preflight request comes from the configured origin asking for `Idempotency-Key`
+- **THEN** the response allows that origin and header
+
+#### Scenario: Other origin
+
+- **WHEN** a request comes from any other origin
+- **THEN** the response does not allow it
+
+### Requirement: Configuration is validated at startup
+
+The API SHALL read its configuration from environment variables and SHALL refuse to start, with a message naming the variable, when one of these is missing or invalid: `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN`. The fees SHALL be non-negative integers.
+
+#### Scenario: Missing variable
+
+- **WHEN** the API starts without `DATABASE_URL`
+- **THEN** startup fails with an error naming `DATABASE_URL`
+
+#### Scenario: Invalid fee
+
+- **WHEN** `BASE_FEE_IN_CENTS` is not a non-negative integer
+- **THEN** startup fails with an error naming `BASE_FEE_IN_CENTS`
