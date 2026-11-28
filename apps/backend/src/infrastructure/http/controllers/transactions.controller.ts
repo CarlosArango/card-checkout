@@ -53,6 +53,7 @@ export class TransactionsController {
       delivery: body.delivery,
       card: body.card,
       acceptanceToken: body.acceptanceToken,
+      personalDataAuthToken: body.personalDataAuthToken,
       installments: body.installments,
     });
     return toTransactionResponse(unwrap(result));

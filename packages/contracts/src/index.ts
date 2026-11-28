@@ -46,6 +46,7 @@ export type CreateTransactionRequest = {
   delivery: DeliveryAddress;
   card: CardInput;
   acceptanceToken: string;
+  personalDataAuthToken: string;
   installments: number;
 };
 
