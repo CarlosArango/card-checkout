@@ -26,7 +26,7 @@
 ## 5. Docs and gates
 
 - [x] 5.1 Update `docs/architecture.md`: add `CustomerNotFound` / `DeliveryNotFound` (404), describe gateway failure as an ERROR transaction at charge and as staying pending during sync, list the six use cases, and add timeout reconciliation to future improvements; verify `pnpm format:check` passes
-- [ ] 5.2 Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test` at the root; verify all pass and backend coverage is at least 80% on all four metrics
+- [x] 5.2 Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test` at the root; verify all pass and backend coverage is at least 80% on all four metrics
 
 ## Workflow follow-up
 
