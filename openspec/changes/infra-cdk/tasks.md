@@ -22,12 +22,12 @@ Start after PR #8 (`frontend-product-page`) is merged, and rebase `feat/infra-cd
 ## 4. Deploy pipeline
 
 - [x] 4.1 Add `GithubOidcStack` and the `deploy:oidc` script. Test: the "Role trust" scenario, and that the role can only assume the CDK bootstrap roles. Verify: the tests pass.
-- [ ] 4.2 Add synth and the infra tests to `ci.yml`, and add `deploy.yml` (after CI succeeds on `main`, plus `workflow_dispatch`; OIDC credentials from `AWS_DEPLOY_ROLE_ARN`; frontend build with `VITE_API_URL=/api/v1`; `cdk deploy`; one deploy at a time). Verify: CI passes on the PR, and `deploy.yml` is valid (`actionlint`, or a dry read of the workflow syntax).
+- [x] 4.2 Add synth and the infra tests to `ci.yml`, and add `deploy.yml` (after CI succeeds on `main`, plus `workflow_dispatch`; OIDC credentials from `AWS_DEPLOY_ROLE_ARN`; frontend build with `VITE_API_URL=/api/v1`; `cdk deploy`; one deploy at a time). Verify: CI passes on the PR, and `deploy.yml` is valid (`actionlint`, or a dry read of the workflow syntax).
 
 ## 5. Docs and checks
 
-- [ ] 5.1 Update `docs/architecture.md` §6 (the same-origin diagram, the trigger migrations, OIDC, optional CORS) and add a README "Deploy to AWS" section: one-time setup (bootstrap, OIDC stack, repository variables, SSM parameters), deploying, the URLs, and `cdk destroy`. Verify: the docs match the code.
-- [ ] 5.2 Run format check, lint, typecheck, tests with coverage over 80% in every package, synth, and the frontend build. Verify: all pass.
+- [x] 5.1 Update `docs/architecture.md` §6 (the same-origin diagram, the trigger migrations, OIDC, optional CORS) and add a README "Deploy to AWS" section: one-time setup (bootstrap, OIDC stack, repository variables, SSM parameters), deploying, the URLs, and `cdk destroy`. Verify: the docs match the code.
+- [x] 5.2 Run format check, lint, typecheck, tests with coverage over 80% in every package, synth, and the frontend build. Verify: all pass.
 
 ## Workflow follow-up
 

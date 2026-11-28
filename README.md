@@ -28,7 +28,7 @@ pnpm --filter @card-checkout/backend migrate   # applies migrations and the prod
 pnpm --filter @card-checkout/backend start     # or `dev` to rebuild and restart on change
 ```
 
-The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive docs at [`/api/docs`](http://localhost:3000/api/docs) and the OpenAPI JSON at `/api/docs-json`. It reads `.env` from the repository root and refuses to start if `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN` is missing or invalid.
+The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive docs at [`/api/docs`](http://localhost:3000/api/docs) and the OpenAPI JSON at `/api/docs-json`. It reads `.env` from the repository root and refuses to start if `DATABASE_URL`, `BASE_FEE_IN_CENTS` or `DELIVERY_FEE_IN_CENTS` is missing or invalid. `CORS_ORIGIN` is optional: set it to the frontend origin when the frontend runs on another origin (locally, `http://localhost:5173`); unset, the API sends no CORS headers.
 
 `PAYMENT_GATEWAY` picks the payment gateway: `fake` (the default) or `sandbox`.
 
@@ -68,3 +68,61 @@ The same commands run in CI on every pull request and push to `main`.
 | `pnpm typecheck`                              | `tsc --noEmit` in every package                                                 |
 | `pnpm test`                                   | Jest in every package; fails below 80% lines, branches, functions or statements |
 | `pnpm --filter @card-checkout/frontend build` | The frontend production build                                                   |
+| `pnpm --filter @card-checkout/infra synth`    | The CDK templates and the Lambda bundles, with placeholder context              |
+
+## Deploy to AWS
+
+The infrastructure lives in `infra/` (AWS CDK, `us-east-1`). See [the architecture](docs/architecture.md#6-infrastructure-aws-us-east-1) for what it creates. Deploys run from GitHub Actions with OIDC, so no AWS keys are stored anywhere.
+
+### One-time setup
+
+With AWS credentials for the account in your shell:
+
+```bash
+pnpm --filter @card-checkout/infra exec cdk bootstrap aws://<account-id>/us-east-1
+```
+
+```bash
+pnpm --filter @card-checkout/infra deploy:oidc -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
+```
+
+The second command prints `DeployRoleArn`. In the repository's **Settings → Secrets and variables → Actions → Variables**, set:
+
+| Variable              | Value                                                         |
+| --------------------- | ------------------------------------------------------------- |
+| `AWS_DEPLOY_ROLE_ARN` | The `DeployRoleArn` output                                    |
+| `PAYMENT_API_URL`     | The gateway sandbox base URL (`https://sandbox.<domain>/v1`)  |
+| `BUDGET_EMAIL`        | Where the monthly budget alert goes                           |
+| `PAYMENT_GATEWAY`     | `fake` (default) or `sandbox` once the parameters below exist |
+
+To use the real sandbox, store the sandbox keys as SSM parameters (SecureString) and set `PAYMENT_GATEWAY=sandbox`:
+
+```bash
+aws ssm put-parameter --type SecureString --name /card-checkout/payment/public-key --value <pub_test_...>
+```
+
+```bash
+aws ssm put-parameter --type SecureString --name /card-checkout/payment/private-key --value <prv_test_...>
+```
+
+```bash
+aws ssm put-parameter --type SecureString --name /card-checkout/payment/integrity-secret --value <test_integrity_...>
+```
+
+### Deploying
+
+Every push to `main` that passes CI deploys (the **Deploy** workflow can also be run by hand). It builds the frontend with `VITE_API_URL=/api/v1`, bundles the API, runs the migrations and publishes the site. The stack outputs `SiteUrl` (the store) and `ApiDocsUrl` (Swagger).
+
+To check the templates locally without credentials:
+
+```bash
+pnpm --filter @card-checkout/frontend build && pnpm --filter @card-checkout/infra synth -c paymentGateway=fake -c paymentApiUrl=https://sandbox.example.com/v1 -c budgetEmail=you@example.com
+```
+
+### Tearing down
+
+```bash
+pnpm --filter @card-checkout/infra destroy -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
+```
+
+This deletes the database, the bucket and everything else in `CardCheckoutStack`. The OIDC stack and the SSM parameters stay until you remove them.
