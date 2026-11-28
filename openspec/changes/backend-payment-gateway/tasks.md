@@ -13,8 +13,8 @@
 
 ## 3. Live test and docs
 
-- [ ] 3.1 Add the opt-in live sandbox test: acceptance tokens, tokenizing the approved and declined test cards, charge, then poll the status. Tests: the "Skipped by default" scenario runs in CI. Verify: `pnpm test` skips it without the switch. Running it with real keys stays a manual step for the user once the keys are in `.env`.
-- [ ] 3.2 Update `docs/architecture.md` (gateway section: adapter selection, the sandbox guard, the status mapping; roadmap item 5) and the README (variables, switching to `sandbox`, running the live test). Verify: the docs match the code.
+- [x] 3.1 Add the opt-in live sandbox test: acceptance tokens, tokenizing the approved and declined test cards, charge, then poll the status. Tests: the "Skipped by default" scenario runs in CI. Verify: `pnpm test` skips it without the switch. Running it with real keys stays a manual step for the user once the keys are in `.env`.
+- [x] 3.2 Update `docs/architecture.md` (gateway section: adapter selection, the sandbox guard, the status mapping; roadmap item 5) and the README (variables, switching to `sandbox`, running the live test). Verify: the docs match the code.
 - [ ] 3.3 Run format check, lint, typecheck, and tests with coverage over 80% in both packages. Verify: all pass.
 
 ## Workflow follow-up

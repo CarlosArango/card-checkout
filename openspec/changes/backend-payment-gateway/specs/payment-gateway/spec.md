@@ -97,12 +97,17 @@ A network failure, a response slower than 10 seconds, a non-2xx response or a bo
 
 ### Requirement: Live sandbox test is opt-in
 
-The test suite SHALL include an end-to-end sandbox test that charges the sandbox's approved and declined test cards through the adapter, and SHALL skip it unless `PAYMENT_SANDBOX_TESTS=1` and the sandbox keys are set.
+The test suite SHALL include an end-to-end sandbox test that charges the sandbox's approved and declined test cards through the adapter, and SHALL skip it unless `PAYMENT_SANDBOX_TESTS=1`. When it is enabled without valid sandbox settings, it SHALL fail with the configuration error naming the missing or invalid variable.
 
 #### Scenario: Skipped by default
 
 - **WHEN** the tests run without `PAYMENT_SANDBOX_TESTS=1`
 - **THEN** the live sandbox test is skipped and makes no network call
+
+#### Scenario: Enabled without keys
+
+- **WHEN** the live test runs with `PAYMENT_SANDBOX_TESTS=1` and no `PAYMENT_API_URL`
+- **THEN** it fails with an error naming `PAYMENT_API_URL`
 
 #### Scenario: Approved and declined cards
 

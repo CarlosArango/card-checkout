@@ -30,7 +30,9 @@ pnpm --filter @card-checkout/backend start     # or `dev` to rebuild and restart
 
 The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive docs at [`/api/docs`](http://localhost:3000/api/docs) and the OpenAPI JSON at `/api/docs-json`. It reads `.env` from the repository root and refuses to start if `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN` is missing or invalid.
 
-Until the real gateway adapter lands, the API uses a fake gateway that needs no keys and mirrors the sandbox test cards. It reads the card's last four digits from a card token shaped `tok_fake_<last4>_<anything>`:
+`PAYMENT_GATEWAY` picks the payment gateway: `fake` (the default) or `sandbox`.
+
+**`fake`** needs no keys and mirrors the sandbox test cards. It reads the card's last four digits from a card token shaped `tok_fake_<last4>_<anything>`:
 
 | Last four | Final status |
 | --------- | ------------ |
@@ -39,6 +41,12 @@ Until the real gateway adapter lands, the API uses a fake gateway that needs no 
 | any other | `ERROR`      |
 
 A purchase answers `PENDING` first, and its first `GET /api/v1/transactions/:id` returns the final status. A token in any other format ends the purchase as `ERROR`.
+
+**`sandbox`** charges the payment gateway's sandbox. Put the sandbox's `PAYMENT_API_URL`, `PAYMENT_PUBLIC_KEY`, `PAYMENT_PRIVATE_KEY` and `PAYMENT_INTEGRITY_SECRET` in the root `.env`. The API refuses to start with production keys (only `pub_test_`, `prv_test_` and `test_integrity_` keys) or a URL that isn't a `sandbox.*` host. To check the keys end to end, charging the sandbox's approved and declined test cards:
+
+```bash
+pnpm --filter @card-checkout/backend test:sandbox
+```
 
 ## Run the frontend
 

@@ -101,7 +101,7 @@ The charge answer is mapped with the same table, so a charge that answers APPROV
 
 ### Live sandbox test
 
-- **File and switch:** `sandbox.gateway.sandbox.test.ts` uses `describe.skip` unless `PAYMENT_SANDBOX_TESTS=1` and the keys are set.
+- **File and switch:** `sandbox.gateway.sandbox.test.ts` uses `describe.skip` unless `PAYMENT_SANDBOX_TESTS=1`. `pnpm --filter @card-checkout/backend test:sandbox` sets the switch and loads the root `.env` with `node --env-file-if-exists`, because Node refuses `--env-file` inside `NODE_OPTIONS`. With the switch on, the settings go through `loadConfig`, so missing or production keys fail the same way they would at startup.
 - **What it does:**
   1. gets an acceptance token and a personal-data token from the merchant endpoint with the public key;
   2. tokenizes the sandbox's approved and declined test cards directly with the gateway, which mirrors what the frontend will do;
