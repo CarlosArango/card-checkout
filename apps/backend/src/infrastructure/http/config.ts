@@ -13,7 +13,7 @@ export type PaymentGatewayConfig = { readonly kind: 'fake' } | SandboxGatewayCon
 export type AppConfig = {
   readonly databaseUrl: string;
   readonly fees: Fees;
-  readonly corsOrigin: string;
+  readonly corsOrigin: string | undefined;
   readonly port: number;
   readonly paymentGateway: PaymentGatewayConfig;
 };
@@ -91,7 +91,9 @@ export const loadConfig = (env: Env): AppConfig => ({
     baseFeeInCents: nonNegativeInteger(env, 'BASE_FEE_IN_CENTS'),
     deliveryFeeInCents: nonNegativeInteger(env, 'DELIVERY_FEE_IN_CENTS'),
   },
-  corsOrigin: new URL(url(env, 'CORS_ORIGIN', ['http:', 'https:'])).origin,
+  corsOrigin: env.CORS_ORIGIN?.trim()
+    ? new URL(url(env, 'CORS_ORIGIN', ['http:', 'https:'])).origin
+    : undefined,
   port: nonNegativeInteger(env, 'PORT', 3000),
   paymentGateway: paymentGateway(env),
 });

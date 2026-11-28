@@ -25,11 +25,13 @@ const setUpDocs = (app: INestApplication): void => {
 
 export const configureApp = (app: INestApplication, config: AppConfig): INestApplication => {
   app.use(helmet());
-  app.enableCors({
-    origin: [config.corsOrigin],
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', IDEMPOTENCY_KEY_HEADER],
-  });
+  if (config.corsOrigin) {
+    app.enableCors({
+      origin: [config.corsOrigin],
+      methods: ['GET', 'POST'],
+      allowedHeaders: ['Content-Type', IDEMPOTENCY_KEY_HEADER],
+    });
+  }
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),

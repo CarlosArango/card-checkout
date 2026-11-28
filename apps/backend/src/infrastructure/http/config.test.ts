@@ -18,14 +18,21 @@ describe('loadConfig', () => {
     });
   });
 
+  it.each([undefined, '', '  '])('leaves CORS off when CORS_ORIGIN is %p', (origin) => {
+    expect(loadConfig({ ...valid, CORS_ORIGIN: origin }).corsOrigin).toBeUndefined();
+  });
+
   it('defaults the port to 3000', () => {
     expect(loadConfig(valid).port).toBe(3000);
   });
 
-  it.each(Object.keys(valid))('fails naming %s when it is missing', (name) => {
-    expect(() => loadConfig({ ...valid, [name]: undefined })).toThrow(name);
-    expect(() => loadConfig({ ...valid, [name]: '  ' })).toThrow(name);
-  });
+  it.each(['DATABASE_URL', 'BASE_FEE_IN_CENTS', 'DELIVERY_FEE_IN_CENTS'])(
+    'fails naming %s when it is missing',
+    (name) => {
+      expect(() => loadConfig({ ...valid, [name]: undefined })).toThrow(name);
+      expect(() => loadConfig({ ...valid, [name]: '  ' })).toThrow(name);
+    },
+  );
 
   it.each(['-1', '2.5', 'abc'])('fails naming BASE_FEE_IN_CENTS when it is %s', (fee) => {
     expect(() => loadConfig({ ...valid, BASE_FEE_IN_CENTS: fee })).toThrow(
