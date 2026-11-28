@@ -1,0 +1,67 @@
+# local-dev-environment Specification
+
+## Purpose
+
+Defines how a developer gets from a fresh clone to a working local setup: a pinned toolchain, a one-command install, a local PostgreSQL and an environment template that never contains secrets.
+
+## Requirements
+
+### Requirement: Toolchain versions are pinned
+
+The repository SHALL declare the exact pnpm version and the supported Node major version, so every developer and CI use the same toolchain.
+
+#### Scenario: Wrong package manager version
+
+- **WHEN** a developer runs pnpm at the repo root with a pnpm version other than the declared one
+- **THEN** pnpm switches to the declared version before running the command
+
+#### Scenario: Node version file
+
+- **WHEN** a developer runs `nvm use` (or an equivalent version manager) at the repo root
+- **THEN** the declared Node major version is selected
+
+### Requirement: Dependency versions are pinned in one place
+
+Shared dependency versions SHALL be declared once, as exact versions, in the workspace catalog, and workspace packages SHALL reference the catalog instead of declaring their own version ranges.
+
+#### Scenario: Package references a shared dependency
+
+- **WHEN** a workspace package depends on a dependency listed in the catalog
+- **THEN** its manifest references the catalog entry and resolves to the catalog's exact version
+
+### Requirement: One-command install
+
+A developer SHALL be able to install all workspace dependencies with a single command from the repo root.
+
+#### Scenario: Fresh clone install
+
+- **WHEN** a developer runs `pnpm install` at the root of a fresh clone with the pinned toolchain
+- **THEN** all workspace packages' dependencies are installed and the lockfile is unchanged
+
+### Requirement: Local PostgreSQL on demand
+
+The repository SHALL provide a local PostgreSQL that starts with one command, keeps its data across restarts and is reachable with the connection string shown in the environment template.
+
+#### Scenario: Start the database
+
+- **WHEN** a developer runs `docker compose up -d` at the repo root
+- **THEN** a PostgreSQL server becomes healthy and accepts connections at the `DATABASE_URL` given in `.env.example`
+
+#### Scenario: Data survives restart
+
+- **WHEN** the database container is stopped and started again
+- **THEN** previously created data is still present
+
+### Requirement: Environment template without secrets
+
+The repository SHALL include an environment template listing every variable the apps read, using generic names, with empty values for keys and secrets, and SHALL never track real environment files.
+
+#### Scenario: Template contents
+
+- **WHEN** a developer opens `.env.example`
+- **THEN** it lists every backend and frontend variable from `docs/architecture.md`, and every key or secret variable has an empty value
+
+#### Scenario: Real env file is ignored
+
+- **WHEN** a developer creates `.env` or `.env.local` at any level of the repo
+- **THEN** git does not track it
