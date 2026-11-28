@@ -13,5 +13,7 @@ export default {
     '!src/**/index.ts',
     '!src/**/*.test.ts',
     '!src/test/**',
+    '!src/main.ts',
+    '!src/migrate.ts',
   ],
 };

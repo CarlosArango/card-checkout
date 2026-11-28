@@ -42,20 +42,20 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 
 ## 2. Stack (versions checked on npm, 2026-11-28)
 
-| Layer          | Choice                                                                                                                                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo       | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx                                                                                                                                                                                   |
-| Language       | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6`                                                                                                              |
-| Runtime        | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x`                                                                                                            |
-| Frontend       | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3                                                                         |
-| Backend        | NestJS 12.6.x (`core`, `common`, `platform-express`, `testing`), `@nestjs/config` 12.1.1, `@nestjs/swagger` 12.1.3, `@nestjs/throttler` 6.8.0, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0, `@codegenie/serverless-express` 5.0.0 |
-| Data           | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1                                                                                                                                                                                      |
-| Infrastructure | AWS CDK: `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0                                                                                                                                                                                                  |
-| Tests          | Jest 30.5.2, ts-jest 29.4.15, jest-environment-jsdom 30.5.2, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, @testing-library/user-event 14.6.13, jest-axe 11.0.0, supertest 7.3.2                     |
-| Quality        | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1                                                                                                                                                                                           |
-| Specs          | OpenSpec 2.2.0 (`@fission-ai/openspec`)                                                                                                                                                                                                             |
+| Layer          | Choice                                                                                                                                                                                                                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo       | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx                                                                                                                                                                                                                                                     |
+| Language       | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6`                                                                                                                                                                                |
+| Runtime        | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x`                                                                                                                                                                              |
+| Frontend       | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3                                                                                                                                           |
+| Backend        | NestJS 12.6.3 (`core`, `common`, `platform-express`, `testing`; ESM-only, loaded from the CommonJS build through Node's `require(esm)`), `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0; `@codegenie/serverless-express` 5.0.0 for the Lambda handler (added in `infra-cdk`) |
+| Data           | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1                                                                                                                                                                                                                                                        |
+| Infrastructure | AWS CDK: `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0                                                                                                                                                                                                                                                                    |
+| Tests          | Jest 30.5.2, ts-jest 29.4.15, jest-environment-jsdom 30.5.2, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, @testing-library/user-event 14.6.13, jest-axe 11.0.0, supertest 7.3.2                                                                                       |
+| Quality        | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1                                                                                                                                                                                                                                                             |
+| Specs          | OpenSpec 2.2.0 (`@fission-ai/openspec`)                                                                                                                                                                                                                                                                               |
 
-**Deliberately left out (YAGNI):** TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, webhooks, scheduled jobs.
+**Deliberately left out (YAGNI):** `@nestjs/throttler` (API Gateway throttles globally; an in-memory limiter only covers one Lambda instance), `@nestjs/config` (a typed `loadConfig(env)` validates env vars at startup), `@nestjs/cli` (plain `tsc` + `node --watch`), TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, webhooks, scheduled jobs.
 
 - Redux is required, and RTK Query already covers server cache.
 - Pin exact versions in the pnpm catalog and commit the lockfile.
@@ -176,7 +176,7 @@ src/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
     payment-gateway/        HTTP adapter + integrity signature
-  main.ts / lambda.ts
+  main.ts / migrate.ts       local entry points (lambda.ts arrives with infra-cdk)
 ```
 
 - **Unit tests:** Jest mocks on the ports; no in-memory adapters.
@@ -187,6 +187,8 @@ src/
 | `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
+
+Until the `payment-gateway` change, the port is bound to `NotConfiguredPaymentGateway`, which fails every charge, so purchases end as ERROR with stock released.
 
 `GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
@@ -234,7 +236,7 @@ src/
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
 1. **Frontend:** gets the terms-acceptance token from the merchant's public endpoint (public key) and shows the terms link.
-2. **Frontend:** tokenizes the card directly with the gateway using the public key. **The card never touches our API.**
+2. **Frontend:** tokenizes the card directly with the gateway using the public key. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, acceptance token, installments, email and reference.
 4. **Backend:** queries the gateway transaction status when `GET /transactions/:id` finds it PENDING.
 
@@ -251,6 +253,8 @@ DATABASE_URL=
 TEST_DATABASE_URL=            # tests only; name must end in _test
 BASE_FEE_IN_CENTS=250000
 DELIVERY_FEE_IN_CENTS=800000
+CORS_ORIGIN=                  # frontend origin allowed by CORS
+PORT=3000
 # frontend
 VITE_API_URL=
 VITE_PAYMENT_API_URL=

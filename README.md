@@ -20,6 +20,18 @@ docker compose up -d
 
 Backend tests need that PostgreSQL running. They use a separate `card_checkout_test` database (`TEST_DATABASE_URL`), created and migrated from scratch on every run, so development data is never touched. The name must end in `_test`, or the tests refuse to start.
 
+## Run the API
+
+```bash
+pnpm --filter @card-checkout/backend build
+pnpm --filter @card-checkout/backend migrate   # applies migrations and the product seed to DATABASE_URL
+pnpm --filter @card-checkout/backend start     # or `dev` to rebuild and restart on change
+```
+
+The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive docs at [`/api/docs`](http://localhost:3000/api/docs) and the OpenAPI JSON at `/api/docs-json`. It reads `.env` from the repository root and refuses to start if `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN` is missing or invalid.
+
+Until the payment gateway adapter lands, charges always fail, so every purchase ends as `ERROR` with its stock released.
+
 ## Checks
 
 The same commands run in CI on every pull request and push to `main`.

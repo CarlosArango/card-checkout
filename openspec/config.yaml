@@ -6,7 +6,9 @@ context: |
   or update it in the same change.
   Never write the payment gateway company's name anywhere (code, docs, commits, PRs).
   Gateway calls always target the sandbox. Keys come from env vars, never committed.
-  Card number, CVC and card token never enter Redux, localStorage or our API.
+  Card number, CVC and card token never enter Redux or localStorage. Card number and CVC
+  never reach our API; the card token only passes through it to the gateway and is never
+  stored, logged or returned.
   Fees and totals are computed only in the backend; money is integer cents, COP.
   Business logic stays out of controllers (hexagonal, ports & adapters, Result/ROP).
   Jest coverage must stay above 80% in frontend and backend.
