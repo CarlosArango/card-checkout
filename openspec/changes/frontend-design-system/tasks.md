@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. Package
+
+- [ ] 1.1 Add the frontend packages to the pnpm catalog at the exact versions in the proposal and create `apps/frontend/package.json` with the `dev`, `build`, `preview`, `typecheck` and `test` scripts
+- [ ] 1.2 Add `tsconfig.json`, `vite.config.ts` (port 5173, strict), `index.html`, `src/main.tsx` (font and tokens imports) and `src/app/App.tsx`
+- [ ] 1.3 Add `jest.config.mjs` (jsdom, ts-jest, CSS stub, jest-dom and jest-axe setup, coverage exclusions) and a smoke test that renders `App`
+- [ ] 1.4 Extend `eslint.config.mjs`: browser globals and hooks rules for the frontend, plus the design-system import boundary
+- [ ] 1.5 Install, then confirm that root lint, typecheck and test pick up the package and that `build` writes `dist/`
+
+## 2. Tokens
+
+- [ ] 2.1 Write `src/design-system/tokens/tokens.css` with the semantic `@theme` tokens, including `line-strong`, the focus ring, the radius and the offset shadow
+- [ ] 2.2 Write the contrast test over the declared pairs and the no-hex-outside-tokens test
+
+## 3. Domain and hooks
+
+- [ ] 3.1 Write `formatCop` in `src/domain/money.ts` with tests
+- [ ] 3.2 Write `useDelayedFlag` and `useFocusTrap` with tests (fake timers; Tab wrap, initial focus, focus restore)
+
+## 4. Components
+
+Each component gets a test for its behavior and a `jest-axe` check.
+
+- [ ] 4.1 Button (primary and secondary variants, loading, disabled with a reason)
+- [ ] 4.2 Input and Field (label, hint, error, `aria-invalid`, `aria-describedby`)
+- [ ] 4.3 Modal and Backdrop (portal, dialog semantics, Escape, focus trap, inert background, focus return, responsive classes)
+- [ ] 4.4 Skeleton and Spinner (dimensions, hidden from assistive technology, delayed status)
+- [ ] 4.5 Alert, Badge (stock variant), Price and CardBrandLogo
+
+## 5. Preview, docs and checks
+
+- [ ] 5.1 Build `DesignSystemPreview` with every component and state, and check it in the browser at 375 px and 1024 px
+- [ ] 5.2 Update the README (run the frontend) and `docs/architecture.md` (the `line-strong` token, the contrast check done, `formatCop`, the font fallback if used)
+- [ ] 5.3 Run format check, lint, typecheck and tests with coverage over 80% for the frontend, then a build
