@@ -175,7 +175,7 @@ src/
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
-    payment-gateway/        HTTP adapter + integrity signature
+    payment-gateway/        fake gateway now; HTTP adapter + integrity signature later
   main.ts / migrate.ts       local entry points (lambda.ts arrives with infra-cdk)
 ```
 
@@ -188,20 +188,20 @@ src/
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
 
-Until the `payment-gateway` change, the port is bound to `NotConfiguredPaymentGateway`, which fails every charge, so purchases end as ERROR with stock released.
+Until the real adapter lands, the port is bound to `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
 
 `GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
-| Method | Path                | Notes                                                                                                                                          |
-| ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/products`         | list with stock                                                                                                                                |
-| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                                           |
-| POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, installments }` |
-| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                     |
-| GET    | `/customers/:id`    |                                                                                                                                                |
-| GET    | `/deliveries/:id`   |                                                                                                                                                |
+| Method | Path                | Notes                                                                                                                                                                 |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/products`         | list with stock                                                                                                                                                       |
+| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                                                                  |
+| POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, personalDataAuthToken, installments }` |
+| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                                            |
+| GET    | `/customers/:id`    |                                                                                                                                                                       |
+| GET    | `/deliveries/:id`   |                                                                                                                                                                       |
 
 **`POST /transactions`, one step that creates and charges (KISS):**
 
@@ -235,10 +235,10 @@ Until the `payment-gateway` change, the port is bound to `NotConfiguredPaymentGa
 
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
-1. **Frontend:** gets the terms-acceptance token from the merchant's public endpoint (public key) and shows the terms link.
+1. **Frontend:** gets two acceptance tokens from the merchant's public endpoint with the public key: the terms acceptance token and the personal-data authorization token. It shows both links.
 2. **Frontend:** tokenizes the card directly with the gateway using the public key. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
-3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, acceptance token, installments, email and reference.
-4. **Backend:** queries the gateway transaction status when `GET /transactions/:id` finds it PENDING.
+3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
+4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 
 **Environment variables** (generic names; values in `.env`, which is git-ignored, and in SSM on AWS; never committed):
 
@@ -341,7 +341,7 @@ Browser ──► CloudFront ──► S3 (frontend)
 2. `feat/backend-domain`: entities, Result and ports, with tests.
 3. `feat/backend-persistence`: TypeORM, migrations and seed.
 4. `feat/backend-api`: controllers, DTOs and Swagger.
-5. `feat/payment-gateway`: adapter, signature and status sync.
+5. `feat/fake-payment-gateway`: a fake gateway mirroring the sandbox test cards, plus the second acceptance token. The real adapter (`feat/payment-gateway`: HTTP calls, signature, sandbox-only keys) follows once sandbox keys are available.
 6. `feat/frontend-design-system`: tokens and base components.
 7. `feat/frontend-product-page`.
 8. `feat/frontend-checkout`: form, validation and tokenization.

@@ -30,7 +30,15 @@ pnpm --filter @card-checkout/backend start     # or `dev` to rebuild and restart
 
 The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive docs at [`/api/docs`](http://localhost:3000/api/docs) and the OpenAPI JSON at `/api/docs-json`. It reads `.env` from the repository root and refuses to start if `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN` is missing or invalid.
 
-Until the payment gateway adapter lands, charges always fail, so every purchase ends as `ERROR` with its stock released.
+Until the real gateway adapter lands, the API uses a fake gateway that needs no keys and mirrors the sandbox test cards. It reads the card's last four digits from a card token shaped `tok_fake_<last4>_<anything>`:
+
+| Last four | Final status |
+| --------- | ------------ |
+| `4242`    | `APPROVED`   |
+| `1111`    | `DECLINED`   |
+| any other | `ERROR`      |
+
+A purchase answers `PENDING` first, and its first `GET /api/v1/transactions/:id` returns the final status. A token in any other format ends the purchase as `ERROR`.
 
 ## Checks
 
