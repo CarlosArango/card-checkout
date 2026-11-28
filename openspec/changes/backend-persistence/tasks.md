@@ -16,18 +16,18 @@
 
 - [x] 3.1 Add `EntitySchema`s and row↔domain mappers for the four tables
 - [x] 3.2 Implement the TypeORM product, customer and delivery repositories; verify with tests for found, not found and malformed id
-- [ ] 3.3 Implement `findById` and `findByIdempotencyKey` for transactions (with `deliveryId` from the join); verify with tests for found and not found
+- [x] 3.3 Implement `findById` and `findByIdempotencyKey` for transactions (with `deliveryId` from the join); verify with tests for found and not found
 
 ## 4. createPending
 
-- [ ] 4.1 Implement `createPending` in one SQL transaction; verify with tests that it reserves stock, upserts the customer by email, creates the delivery, and returns ProductNotFound, InsufficientStock or IdempotencyKeyTaken with nothing written
-- [ ] 4.2 Verify with a test that two concurrent `createPending` calls for the last unit leave stock at zero and exactly one transaction
+- [x] 4.1 Implement `createPending` in one SQL transaction; verify with tests that it reserves stock, upserts the customer by email, creates the delivery, and returns ProductNotFound, InsufficientStock or IdempotencyKeyTaken with nothing written
+- [x] 4.2 Verify with a test that two concurrent `createPending` calls for the last unit leave stock at zero and exactly one transaction
 
 ## 5. applyResolution
 
 - [x] 5.1 Change `applyResolution` to return the stored transaction; update `CreateAndPayTransaction`, `SyncTransactionStatus`, the fakes and their unit tests, and verify they pass
-- [ ] 5.2 Implement `applyResolution` guarded by `status = 'PENDING'`; verify with tests for APPROVED (delivery assigned, stock unchanged), DECLINED/ERROR (delivery cancelled, stock released), PENDING (gateway id only) and a late DECLINED on an APPROVED transaction (nothing changes)
-- [ ] 5.3 Verify with a test that two concurrent final resolutions for the same transaction apply exactly once
+- [x] 5.2 Implement `applyResolution` guarded by `status = 'PENDING'`; verify with tests for APPROVED (delivery assigned, stock unchanged), DECLINED/ERROR (delivery cancelled, stock released), PENDING (gateway id only) and a late DECLINED on an APPROVED transaction (nothing changes)
+- [x] 5.3 Verify with a test that two concurrent final resolutions for the same transaction apply exactly once
 
 ## 6. CI and docs
 
