@@ -22,8 +22,8 @@
 
 ## 5. Local environment
 
-- [ ] 5.1 Add `docker-compose.yml` (pinned Postgres Alpine tag confirmed on Docker Hub, port 5432, named volume, `pg_isready` healthcheck); verify `docker compose up -d` reaches healthy, a created table survives `docker compose restart`, then `docker compose down`
-- [ ] 5.2 Add `.env.example` with every variable from `docs/architecture.md` section 5 and the local `DATABASE_URL`; verify every `PAYMENT_*` key is empty and `git check-ignore .env apps/x/.env.local` reports both ignored
+- [x] 5.1 Add `docker-compose.yml` (pinned Postgres Alpine tag confirmed on Docker Hub, port 5432, named volume, `pg_isready` healthcheck); verify `docker compose up -d` reaches healthy, a created table survives `docker compose restart`, then `docker compose down`
+- [x] 5.2 Add `.env.example` with every variable from `docs/architecture.md` section 5 and the local `DATABASE_URL`; verify every `PAYMENT_*` key is empty and `git check-ignore .env apps/x/.env.local` reports both ignored
 
 ## 6. CI
 
