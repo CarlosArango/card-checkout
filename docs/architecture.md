@@ -46,7 +46,7 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monorepo       | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx                                                                                                                                                                                                                                                     |
 | Language       | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6`                                                                                                                                                                                |
-| Runtime        | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x`                                                                                                                                                                              |
+| Runtime        | Node.js 26 LTS (26.13.x) locally and in CI; Lambda `nodejs24.x`, because `nodejs26.x` is still a public preview                                                                                                                                                                                                       |
 | Frontend       | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3                                                                                                                                           |
 | Backend        | NestJS 12.6.3 (`core`, `common`, `platform-express`, `testing`; ESM-only, loaded from the CommonJS build through Node's `require(esm)`), `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0; `@codegenie/serverless-express` 5.0.0 for the Lambda handler (added in `infra-cdk`) |
 | Data           | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1                                                                                                                                                                                                                                                        |
@@ -276,7 +276,8 @@ DATABASE_URL=
 TEST_DATABASE_URL=            # tests only; name must end in _test
 BASE_FEE_IN_CENTS=250000
 DELIVERY_FEE_IN_CENTS=800000
-CORS_ORIGIN=                  # frontend origin allowed by CORS
+CORS_ORIGIN=                  # optional: frontend origin allowed by CORS (unset: no CORS)
+DATABASE_POOL_SIZE=           # optional, default 5 (1 on Lambda)
 PORT=3000
 # frontend
 VITE_API_URL=
@@ -291,22 +292,31 @@ The sample fees (2,500 and 8,000 COP) are this project's own values.
 ## 6. Infrastructure (AWS, us-east-1)
 
 ```
-Browser ──► CloudFront ──► S3 (frontend)
-    ├──► gateway sandbox (tokenization only)
-    └──► API Gateway (HTTP API) ──► Lambda NestJS (in VPC) ─┬─► RDS PostgreSQL (private subnet)
-                                                            └─► NAT instance ──► gateway sandbox
+Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
+    │                   └─► /api/* ──► API Gateway (HTTP API) ──► Lambda NestJS (in VPC) ─┬─► RDS PostgreSQL (private subnet)
+    │                                                                                      └─► NAT instance ──► gateway sandbox
+    └──► gateway sandbox (tokenization only)
 ```
 
-- **CDK, one stack:**
-  - S3 + CloudFront with Origin Access Control and a response headers policy (CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`);
-  - API Gateway HTTP API with throttling and Lambda `nodejs26.x`;
-  - private RDS `db.t4g.micro` with generated credentials;
-  - SSM SecureString for keys;
-  - AWS Budgets alert.
-- **NAT:** a Lambda inside the VPC (to reach RDS) loses internet access and must reach the gateway. Use `NatProvider.instanceV2` with `t4g.nano` (≈ USD 7/month) instead of a managed NAT Gateway (≈ USD 37/month).
+- **Same origin:** CloudFront serves the frontend and forwards `/api/*` (no caching, every method, all viewer headers but `Host`) to the HTTP API. The frontend is built with `VITE_API_URL=/api/v1`, so the browser never makes a cross-origin API call and the API runs without CORS (`CORS_ORIGIN` is optional and unset in AWS).
+- **SPA fallback:** a CloudFront Function on the frontend behavior rewrites paths without a file extension to `/index.html`. Distribution error responses are not used, because they would also replace the API's 404s.
+- **CDK, `infra/` (`@card-checkout/infra`), two stacks:**
+  - `CardCheckoutStack`:
+    - VPC with public and private subnets;
+    - private, encrypted RDS PostgreSQL 18 `db.t4g.micro` with a generated secret, reachable only from the functions' security group;
+    - API and migrate functions on `nodejs24.x` ARM64: `nodejs26.x` is still a public preview on Lambda;
+    - HTTP API throttled at 20 requests per second (burst 40);
+    - S3 + CloudFront with Origin Access Control and a response headers policy (CSP with `connect-src 'self'` plus the sandbox origin, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`);
+    - an AWS Budgets alert at USD 10 (80%) to the email given as context;
+    - outputs `SiteUrl` and `ApiDocsUrl`.
+  - `CardCheckoutGithubOidc` (deployed once, by hand): GitHub's OIDC provider and a role that only `main` of this repository can assume, and that may only assume the CDK bootstrap roles.
+- **Configuration:** the functions' environment holds names, never secret values: `DATABASE_SECRET_ARN` and `PAYMENT_PARAMETERS_PATH` (`/card-checkout/payment`). At cold start `loadAwsEnv` reads the RDS secret into `DATABASE_URL` and the SSM parameters `public-key`, `private-key` and `integrity-secret` into `PAYMENT_*`. `PAYMENT_GATEWAY` stays `fake` until those parameters exist.
+- **Migrations on every deploy:** the migrate function is a CDK `TriggerFunction` that runs after the database exists and again whenever its bundle (and so the migrations) changes. A failed migration fails the deploy.
+- **Packaging:** esbuild can't emit decorator metadata, so `infra/scripts/bundle.mjs` bundles the backend's `tsc` output (`dist/lambda.js`, `dist/migrate-lambda.js`) into `infra/build/`. `swagger-ui-dist` is copied next to the API bundle.
+- **NAT:** a Lambda inside the VPC (to reach RDS) loses internet access and must reach the gateway. `NatProvider.instanceV2` with `t4g.nano` (≈ USD 7/month) replaces a managed NAT Gateway (≈ USD 37/month).
+- **Connections:** a 1-connection pool (`DATABASE_POOL_SIZE=1`) reused across invocations; no RDS Proxy.
+- **Deploy:** `.github/workflows/deploy.yml` runs after CI succeeds on a push to `main` (or by hand), one at a time. It assumes the OIDC role (no stored keys) and runs `cdk deploy` with context from repository variables and secrets (the sandbox URL and the budget email are secrets, so they stay out of the public logs). It skips until `AWS_DEPLOY_ROLE_ARN` is set.
 - **Estimated cost:** ≈ USD 20–25/month. `cdk destroy` after evaluation.
-- **Account:** MFA on root and an IAM Identity Center user; Budgets at USD 10; deploy with local `cdk deploy` or GitHub Actions with OIDC, no stored keys.
-- **Connections:** a 1-connection pool reused across invocations; no RDS Proxy.
 - **Local:** `docker compose up` (PostgreSQL only) + `pnpm dev`.
 
 ---

@@ -1,0 +1,51 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Skips until the one-time setup has set AWS_DEPLOY_ROLE_ARN.
+    if: >-
+      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pnpm --filter @card-checkout/frontend build
+        env:
+          VITE_API_URL: /api/v1
+      - run: >-
+          pnpm --filter @card-checkout/infra run deploy
+          -c paymentGateway="$PAYMENT_GATEWAY"
+          -c paymentApiUrl="$PAYMENT_API_URL"
+          -c budgetEmail="$BUDGET_EMAIL"
+        env:
+          PAYMENT_GATEWAY: ${{ vars.PAYMENT_GATEWAY || 'fake' }}
+          PAYMENT_API_URL: ${{ secrets.PAYMENT_API_URL }}
+          BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}

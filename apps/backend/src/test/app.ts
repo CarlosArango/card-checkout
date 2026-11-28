@@ -11,6 +11,7 @@ import { fees } from './fakes';
 
 export const testConfig: AppConfig = {
   databaseUrl: testDatabaseUrl,
+  databasePoolSize: 5,
   fees,
   corsOrigin: 'http://localhost:5173',
   port: 0,
@@ -19,11 +20,12 @@ export const testConfig: AppConfig = {
 
 export const startTestApp = async (
   customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+  config: AppConfig = testConfig,
 ): Promise<INestApplication> => {
   const moduleRef = await customize(
-    Test.createTestingModule({ imports: [AppModule.forRoot(testConfig)] }),
+    Test.createTestingModule({ imports: [AppModule.forRoot(config)] }),
   ).compile();
-  const app = configureApp(moduleRef.createNestApplication({ logger: false }), testConfig);
+  const app = configureApp(moduleRef.createNestApplication({ logger: false }), config);
   await app.init();
   return app;
 };

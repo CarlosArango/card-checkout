@@ -54,7 +54,7 @@ describe('createApp', () => {
     it('allows the configured origin and the idempotency header', async () => {
       const res = await http(app)
         .options('/api/v1/transactions')
-        .set('Origin', testConfig.corsOrigin)
+        .set('Origin', testConfig.corsOrigin!)
         .set('Access-Control-Request-Method', 'POST')
         .set('Access-Control-Request-Headers', 'content-type,idempotency-key')
         .expect(204);
@@ -65,6 +65,16 @@ describe('createApp', () => {
     it('does not allow another origin', async () => {
       const res = await http(app).get('/api/v1/products').set('Origin', 'https://evil.example');
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    });
+
+    it('sends no CORS headers when no origin is configured', async () => {
+      const sameOrigin = await startTestApp(undefined, { ...testConfig, corsOrigin: undefined });
+      const res = await http(sameOrigin)
+        .get('/api/v1/products')
+        .set('Origin', testConfig.corsOrigin!)
+        .expect(200);
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+      await sameOrigin.close();
     });
   });
 
