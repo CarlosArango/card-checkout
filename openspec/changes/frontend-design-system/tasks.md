@@ -22,12 +22,12 @@
 
 Each component gets a test for its behavior and a `jest-axe` check.
 
-- [ ] 4.1 Button (primary and secondary variants, loading, disabled with a reason) and IconButton (floating and quiet variants, required label)
-- [ ] 4.2 Input and Field (label, hint, error, `aria-invalid`, `aria-describedby`)
-- [ ] 4.3 Modal and Backdrop (portal, dialog semantics, Escape, focus trap, inert background, focus return, responsive classes)
-- [ ] 4.4 Skeleton and Spinner (dimensions, hidden from assistive technology, delayed status)
-- [ ] 4.5 Alert, Badge (stock sticker), Price and CardBrandLogo
-- [ ] 4.6 Chip and ChipGroup (radio semantics, roving tabindex, arrow keys, click)
+- [x] 4.1 Button (primary and secondary variants, loading, disabled with a reason) and IconButton (floating and quiet variants, required label)
+- [x] 4.2 Input and Field (label, hint, error, `aria-invalid`, `aria-describedby`)
+- [x] 4.3 Modal and Backdrop (portal, dialog semantics, Escape, focus trap, inert background, focus return, responsive classes)
+- [x] 4.4 Skeleton and Spinner (dimensions, hidden from assistive technology, delayed status)
+- [x] 4.5 Alert, Badge (stock sticker), Price and CardBrandLogo
+- [x] 4.6 Chip and ChipGroup (radio semantics, roving tabindex, arrow keys, click)
 
 ## 5. Preview, docs and checks
 
