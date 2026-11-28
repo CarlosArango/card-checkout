@@ -8,7 +8,7 @@
 
 ## 2. Contracts package
 
-- [ ] 2.1 Create `packages/contracts` (`@card-checkout/contracts`, private, `types: ./src/index.ts`, `typecheck` script, `tsconfig.json` extending the base, empty-export `src/index.ts`); verify `pnpm typecheck` passes and lists the package
+- [x] 2.1 Create `packages/contracts` (`@card-checkout/contracts`, private, `types: ./src/index.ts`, `typecheck` script, `tsconfig.json` extending the base, empty-export `src/index.ts`); verify `pnpm typecheck` passes and lists the package
 
 ## 3. Lint and format
 
