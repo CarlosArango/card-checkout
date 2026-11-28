@@ -8,8 +8,8 @@
 
 ## 2. Contracts and config
 
-- [ ] 2.1 Define the request and response types in `packages/contracts`; verify `pnpm typecheck` passes in both packages
-- [ ] 2.2 Implement `loadConfig(env)` with unit tests for valid config, each missing variable and an invalid fee
+- [x] 2.1 Define the request and response types in `packages/contracts`; verify `pnpm typecheck` passes in both packages
+- [x] 2.2 Implement `loadConfig(env)` with unit tests for valid config, each missing variable and an invalid fee
 
 ## 3. App shell
 
