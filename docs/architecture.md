@@ -1,0 +1,328 @@
+# Architecture and decisions
+
+Source of truth for stack, structure and design decisions. Feature-level behavior lives in OpenSpec specs (`openspec/specs/`). When a change alters a decision here, update this file in the same PR.
+
+---
+
+## 1. Requirements
+
+A mobile-first SPA to buy a product paying by card in a payment gateway **sandbox**, plus its API.
+
+**5-step flow:** Product → Card/Delivery → Summary → Final status → Product (with updated stock).
+
+**On "Pay":**
+1. Create the transaction as PENDING in our API and get its number.
+2. Charge through the gateway API.
+3. With the result: update the transaction, assign the delivery and update stock.
+
+**Mandatory:**
+- React frontend with **Redux** (Flux architecture); transaction data stored safely in state or localStorage.
+- Mobile first; minimum reference iPhone SE 2020 (375×667 CSS px).
+- Progress survives a page refresh.
+- **NestJS** (TypeScript) backend.
+- Business logic outside controllers.
+- API resources for **stock, transactions, customers and deliveries**, with different request types.
+- Database seeded with products; no endpoint to create products.
+- **Jest** tests with **coverage > 80%** in frontend and backend, results in the README.
+- Deployed to the cloud (AWS).
+- README with the data model and a Postman collection or public Swagger URL.
+
+**Bonus:** OWASP, HTTPS and security headers · responsive and cross-browser · CSS · clean code · **hexagonal (ports & adapters)** · **Railway Oriented Programming (ROP)**.
+
+**Repo constraints:**
+- Public GitHub repository.
+- **No gateway company name** anywhere: code, names, README, commits.
+- **Progressive commits**, with feature branches and PRs.
+- Gateway tests always run in **sandbox** mode.
+
+---
+
+## 2. Stack (versions checked on npm, 2026-11-28)
+
+| Layer | Choice |
+|---|---|
+| Monorepo | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx |
+| Language | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6` |
+| Runtime | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x` |
+| Frontend | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3 |
+| Backend | NestJS 12.6.x (`core`, `common`, `platform-express`, `testing`), `@nestjs/config` 12.1.1, `@nestjs/swagger` 12.1.3, `@nestjs/throttler` 6.8.0, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0, `@codegenie/serverless-express` 5.0.0 |
+| Data | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1 |
+| Infrastructure | AWS CDK: `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0 |
+| Tests | Jest 30.5.2, ts-jest 29.4.15, jest-environment-jsdom 30.5.2, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, @testing-library/user-event 14.6.13, jest-axe 11.0.0, supertest 7.3.2 |
+| Quality | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1 |
+| Specs | OpenSpec 2.2.0 (`@fission-ai/openspec`) |
+
+**Deliberately left out (YAGNI):** TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, webhooks, scheduled jobs.
+
+- Redux is required, and RTK Query already covers server cache.
+- Pin exact versions in the pnpm catalog and commit the lockfile.
+- React Router 8 is a recent major: read its current docs before writing routes.
+
+---
+
+## 3. Monorepo layout
+
+```
+/
+├── package.json            "packageManager": "pnpm@12.23.0"; scripts pnpm -r test|lint|typecheck
+├── pnpm-workspace.yaml     packages: apps/*, packages/*, infra; catalog with pinned versions
+├── tsconfig.base.json
+├── docker-compose.yml      local PostgreSQL only
+├── .github/workflows/ci.yml
+├── docs/architecture.md
+├── openspec/               specs and changes
+├── apps/
+│   ├── frontend/
+│   └── backend/
+├── packages/
+│   └── contracts/          API types ONLY (no logic, no dependencies)
+└── infra/                  AWS CDK, one stack
+```
+
+- `contracts`: the backend implements them (`class CreateTransactionDto implements CreateTransactionRequest`) and the frontend uses them as RTK Query types. Imported with `import type`, so no build step.
+- **Share nothing else.** Card validation lives only in the frontend; the domain lives only in the backend.
+
+---
+
+## 4. Frontend
+
+### Structure (pages own their files)
+
+```
+src/
+  app/                store.ts, router.tsx, providers.tsx
+  domain/             pure functions: luhn.ts, detectBrand.ts, expiry.ts, money.ts
+  infrastructure/
+    api/baseApi.ts    createApi + fetchBaseQuery (base URL, timeouts, error mapping, tagTypes)
+    storage/          checkoutSlice persistence (versioned key, validated on read)
+  state/checkout/     checkoutSlice (the only client slice, persisted)
+  design-system/
+    tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
+    components/       Button, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, CardBrandLogo
+    hooks/            useFocusTrap, useDelayedFlag
+  pages/
+    product/              ProductPage + components/ hooks/ api.ts (getProduct) + tests
+    checkout/             CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/ api.ts (createTransaction)
+    transaction-status/   TransactionStatusPage + hooks/useTransactionPolling + api.ts (getTransaction)
+```
+
+**Rules:**
+- A page never imports from another page; shared code moves up to `design-system` or `state`.
+- `design-system` does not know Redux.
+- Endpoints are declared per page with `injectEndpoints`.
+
+### State
+- **RTK Query** owns server state: cache, polling and tag invalidation.
+  - `getProduct` → `providesTags: Product`.
+  - `createTransaction` → `invalidatesTags: Product`, so step 5 shows updated stock automatically.
+- **`checkoutSlice`**, persisted to localStorage, stores: step, `productId`, customer, delivery, `transactionId`, `idempotencyKey`, card brand and last 4 digits.
+- **Card number, CVC and card token NEVER enter Redux or storage.** They live in `CardForm` local state and are cleared on tokenization or unmount.
+- Rehydration validates shape and version; on mismatch the state is discarded.
+- Redux devtools are disabled in production.
+
+### Routes
+| Route | Screen |
+|---|---|
+| `/` | Product (steps 1 and 5) |
+| `/checkout` | Card and delivery modal over the product (step 2), via `<Outlet>` |
+| `/checkout/summary` | Summary backdrop (step 3) |
+| `/transactions/:id` | Final status (step 4) |
+
+A guard redirects when the previous step's data is missing.
+
+### Status polling (step 4)
+```ts
+const [interval, setInterval] = useState(2000);
+const { data } = useGetTransactionQuery(id, { pollingInterval: interval });
+useEffect(() => { if (data && data.status !== 'PENDING') setInterval(0); }, [data]);
+```
+- After a refresh, `transactionId` comes from the slice and polling resumes on its own.
+- After ~30 s a non-blocking delay message is shown.
+
+### UI quality
+- **Server states** as a discriminated union (`idle | loading | succeeded | failed`). `UiError` distinguishes `network | validation | conflict | server | gateway`.
+- **Loading:** skeletons with the content's dimensions; spinner delayed ~300 ms; loading button with `aria-busy` and disabled (prevents double submit).
+- **Interaction:** `hover` only on pointer devices; `focus-visible` always visible with a 2 px ring; `active` with `scale(.98)`; `disabled` always with a visible reason; field validation on `blur`, then on `change` after the first error.
+- **Accessibility (WCAG 2.1 AA):** semantic HTML, `<label>` on every field and `autocomplete` (`cc-number`, `cc-exp`, `cc-csc`, `cc-name`, `email`, `tel`, `street-address`, …); `inputmode="numeric"`; `aria-invalid` + `aria-describedby` on errors; dialog with focus trap, Esc to close, `inert` background and focus return; `aria-live` for payment status; respect `prefers-reduced-motion`; `jest-axe` in tests.
+- **Responsive:** mobile-first, also tested at 320 px; the modal is a bottom sheet on mobile and a ~480 px dialog from 768 px; the product goes 2 columns from 1024 px; `100dvh`, `safe-area-inset` and fields ≥ 16 px (avoids iOS zoom).
+- **Security:** only the public key and API URL go in `VITE_*`; no `dangerouslySetInnerHTML`; CSP and other headers set in CloudFront.
+- **Images:** WebP with `srcset`, explicit `width`/`height`, `fetchpriority="high"` on the main one and `loading="lazy"` on the rest.
+
+---
+
+## 5. Backend
+
+### Hexagonal + ROP
+
+```
+src/
+  shared/result.ts          own Result<T,E> (~30 lines): ok, err, map, flatMap, mapErr
+  shared/errors.ts          DomainError union
+  domain/{product,customer,delivery,transaction}/   entities + repository ports
+  domain/payment/payment-gateway.port.ts
+  application/use-cases/    list-products, get-product, create-and-pay-transaction, sync-transaction-status
+  infrastructure/
+    http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
+    persistence/typeorm/    repository adapters + migrations + seed
+    payment-gateway/        HTTP adapter + integrity signature
+  main.ts / lambda.ts
+```
+
+- **Unit tests:** Jest mocks on the ports; no in-memory adapters.
+- **Errors to HTTP:**
+
+| Error | Status |
+|---|---|
+| `ProductNotFound`, `TransactionNotFound` | 404 |
+| `InsufficientStock`, `InvalidStatusTransition` | 409 |
+| Validation (pipe with `whitelist` + `forbidNonWhitelisted`) | 400 |
+| `GatewayError` | 502 |
+
+### API (`/api/v1`), documented with public Swagger
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/products` | list with stock |
+| GET | `/products/:id` | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying |
+| POST | `/transactions` | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, cardToken, acceptanceToken, installments }` |
+| GET | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status) |
+| GET | `/customers/:id` | |
+| GET | `/deliveries/:id` | |
+
+**`POST /transactions`, one step that creates and charges (KISS):**
+1. Upsert the customer by email and create the delivery as PENDING.
+2. PENDING transaction + **stock reservation** (`UPDATE … SET stock = stock - :q WHERE id = :id AND stock >= :q`), all inside one SQL transaction.
+3. Charge the gateway with the private key and the integrity signature.
+4. If the gateway declines or fails in that same request: release stock and leave the transaction DECLINED/ERROR (Result error track).
+5. Response: `{ id, reference, status, totalInCents, … }`.
+6. A repeated request with the same `Idempotency-Key` returns the existing transaction; this covers a refresh mid-payment.
+
+**On APPROVED** (at charge or sync): reserved stock is confirmed and the delivery becomes ASSIGNED. On DECLINED or ERROR, stock is released and the delivery is cancelled.
+
+**Fees and total are computed only in the backend.** The frontend only displays them.
+
+### Data model (PostgreSQL)
+
+| Table | Columns | Constraints |
+|---|---|---|
+| `products` | id, name, description, price_in_cents, stock, image_url | `CHECK (stock >= 0)` |
+| `customers` | id, email, full_name, phone | `UNIQUE (email)` |
+| `transactions` | id, reference, idempotency_key, product_id, customer_id, quantity, amount_in_cents, base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status, gateway_transaction_id, card_brand, card_last4, created_at, updated_at | `UNIQUE (reference)`, `UNIQUE (idempotency_key)`, FKs to products and customers, `status IN (PENDING, APPROVED, DECLINED, ERROR)` |
+| `deliveries` | id, transaction_id, customer_id, recipient_name, phone, address, city, region, postal_code, status | FKs; `status IN (PENDING, ASSIGNED, CANCELLED)` |
+
+- Money is always **integer cents, COP**.
+- TypeORM migrations and a seed of test products.
+
+### Gateway integration (sandbox)
+Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
+
+1. **Frontend:** gets the terms-acceptance token from the merchant's public endpoint (public key) and shows the terms link.
+2. **Frontend:** tokenizes the card directly with the gateway using the public key. **The card never touches our API.**
+3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, acceptance token, installments, email and reference.
+4. **Backend:** queries the gateway transaction status when `GET /transactions/:id` finds it PENDING.
+
+**Environment variables** (generic names; values in `.env`, which is git-ignored, and in SSM on AWS; never committed):
+
+```
+# backend
+PAYMENT_API_URL=
+PAYMENT_PUBLIC_KEY=
+PAYMENT_PRIVATE_KEY=
+PAYMENT_INTEGRITY_SECRET=
+PAYMENT_EVENTS_SECRET=        # unused for now (webhook left out, YAGNI)
+DATABASE_URL=
+BASE_FEE_IN_CENTS=250000
+DELIVERY_FEE_IN_CENTS=800000
+# frontend
+VITE_API_URL=
+VITE_PAYMENT_API_URL=
+VITE_PAYMENT_PUBLIC_KEY=
+```
+
+The sample fees (2,500 and 8,000 COP) are this project's own values.
+
+---
+
+## 6. Infrastructure (AWS, us-east-1)
+
+```
+Browser ──► CloudFront ──► S3 (frontend)
+    ├──► gateway sandbox (tokenization only)
+    └──► API Gateway (HTTP API) ──► Lambda NestJS (in VPC) ─┬─► RDS PostgreSQL (private subnet)
+                                                            └─► NAT instance ──► gateway sandbox
+```
+
+- **CDK, one stack:**
+  - S3 + CloudFront with Origin Access Control and a response headers policy (CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`);
+  - API Gateway HTTP API with throttling and Lambda `nodejs26.x`;
+  - private RDS `db.t4g.micro` with generated credentials;
+  - SSM SecureString for keys;
+  - AWS Budgets alert.
+- **NAT:** a Lambda inside the VPC (to reach RDS) loses internet access and must reach the gateway. Use `NatProvider.instanceV2` with `t4g.nano` (≈ USD 7/month) instead of a managed NAT Gateway (≈ USD 37/month).
+- **Estimated cost:** ≈ USD 20–25/month. `cdk destroy` after evaluation.
+- **Account:** MFA on root and an IAM Identity Center user; Budgets at USD 10; deploy with local `cdk deploy` or GitHub Actions with OIDC, no stored keys.
+- **Connections:** a 1-connection pool reused across invocations; no RDS Proxy.
+- **Local:** `docker compose up` (PostgreSQL only) + `pnpm dev`.
+
+---
+
+## 7. Principles
+
+**YAGNI, DRY, KISS:**
+- Nothing "just in case": if the requirements or a real case don't demand it, it stays out.
+- Abstract on the third repetition.
+- Every dependency justifies its weight.
+- Between two correct solutions, pick the one you can explain in one sentence.
+
+**Single source of truth:**
+- fees and total → backend;
+- state transitions → `Transaction` entity;
+- gateway sync → `SyncTransactionStatus`;
+- card validation → frontend;
+- styles → tokens.
+
+**Validating in frontend and backend is not duplication:** they are different trust boundaries.
+
+**Future improvements** (for the README, not to build now): gateway webhook; scheduled job that expires abandoned PENDING transactions; quantity selector.
+
+---
+
+## 8. Design
+
+**Wireframe decisions:** step 2 is one form with two sections; the terms checkbox lives in the summary; installments selector defaults to 1; one unit per purchase.
+
+**Visual direction: "Mercado Fino"**, a neighborhood store with a premium finish.
+
+| Token | Value |
+|---|---|
+| Background | `#FFFFFF` |
+| Ink | `#14110F` |
+| Primary (guava) | `#A8231F` (white text) |
+| Accent (mango) | `#F2B33D`, only as a detail on ink, never as a large background |
+| Secondary text | `#5F5853` |
+| Line | `#EBE7E3` |
+| Success / Error | `#1D6B45` / `#8F1C1C` |
+| Typography | Archivo (Google Fonts); headings `font-stretch: 125%` at 700; body 400 at 16 px; large price at weight 300 |
+| Radius | 4 px |
+| Borders | 1 px |
+| Signature | flat offset shadow `3px 3px 0` in ink, only on the primary action; stock tag tilted (−3°) black with mango text; full-bleed product photo on a dark background |
+
+**Pending:** formal design system (tokens + components + states) and AA contrast check of every pair.
+
+---
+
+## 9. Roadmap (one OpenSpec change, branch and PR each)
+
+1. `chore/monorepo-setup`: pnpm, tsconfig, ESLint, Prettier, CI and docker-compose.
+2. `feat/backend-domain`: entities, Result and ports, with tests.
+3. `feat/backend-persistence`: TypeORM, migrations and seed.
+4. `feat/backend-api`: controllers, DTOs and Swagger.
+5. `feat/payment-gateway`: adapter, signature and status sync.
+6. `feat/frontend-design-system`: tokens and base components.
+7. `feat/frontend-product-page`.
+8. `feat/frontend-checkout`: form, validation and tokenization.
+9. `feat/frontend-summary-and-status`: summary, payment and polling.
+10. `feat/infra-cdk`: stack and deploy.
+11. `docs/readme`: data model, Swagger, coverage and decisions.
+
+Coverage stays above 80% on every PR; the threshold is configured in Jest so CI fails below it.

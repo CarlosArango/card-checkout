@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Write all artifacts, code, comments, commits and PRs in English.
+  Architecture and decisions live in docs/architecture.md; designs must follow it
+  or update it in the same change.
+  Never write the payment gateway company's name anywhere (code, docs, commits, PRs).
+  Gateway calls always target the sandbox. Keys come from env vars, never committed.
+  Card number, CVC and card token never enter Redux, localStorage or our API.
+  Fees and totals are computed only in the backend; money is integer cents, COP.
+  Business logic stays out of controllers (hexagonal, ports & adapters, Result/ROP).
+  Jest coverage must stay above 80% in frontend and backend.
+  Principles: YAGNI, DRY (abstract on the third repetition), KISS.
+
+rules:
+  proposal:
+    - One change maps to one feature branch and one PR
+    - State what is out of scope
+  specs:
+    - Write acceptance scenarios that map directly to Jest tests
+  tasks:
+    - Each task should fit in one focused commit
+    - Include the tests for each task in the same task
