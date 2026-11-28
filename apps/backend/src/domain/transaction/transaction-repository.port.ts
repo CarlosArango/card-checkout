@@ -23,6 +23,9 @@ export interface TransactionRepository {
   findByIdempotencyKey(key: string): Promise<Transaction | null>;
   /** Atomically upserts the customer by email, reserves stock, and inserts the pending transaction and delivery. */
   createPending(draft: PurchaseDraft): Promise<Result<Transaction, CreatePendingError>>;
-  /** Atomically persists the transaction and applies the resolution's stock and delivery effects. */
-  applyResolution(resolution: Resolution): Promise<void>;
+  /**
+   * Atomically persists the transaction and applies the resolution's stock and delivery effects,
+   * only if the stored transaction is still pending. Returns the transaction as stored afterwards.
+   */
+  applyResolution(resolution: Resolution): Promise<Transaction>;
 }

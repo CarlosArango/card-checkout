@@ -27,7 +27,6 @@ export class SyncTransactionStatus {
 
     const resolution = resolveTransaction(transaction, { status: status.value });
     if (!resolution.ok) return resolution;
-    await this.transactions.applyResolution(resolution.value);
-    return ok(resolution.value.transaction);
+    return ok(await this.transactions.applyResolution(resolution.value));
   }
 }

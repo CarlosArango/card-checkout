@@ -25,7 +25,7 @@
 
 ## 5. applyResolution
 
-- [ ] 5.1 Change `applyResolution` to return the stored transaction; update `CreateAndPayTransaction`, `SyncTransactionStatus`, the fakes and their unit tests, and verify they pass
+- [x] 5.1 Change `applyResolution` to return the stored transaction; update `CreateAndPayTransaction`, `SyncTransactionStatus`, the fakes and their unit tests, and verify they pass
 - [ ] 5.2 Implement `applyResolution` guarded by `status = 'PENDING'`; verify with tests for APPROVED (delivery assigned, stock unchanged), DECLINED/ERROR (delivery cancelled, stock released), PENDING (gateway id only) and a late DECLINED on an APPROVED transaction (nothing changes)
 - [ ] 5.3 Verify with a test that two concurrent final resolutions for the same transaction apply exactly once
 

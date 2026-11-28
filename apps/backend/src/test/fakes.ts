@@ -5,7 +5,7 @@ import type { DeliveryRepository } from '../domain/delivery/delivery-repository.
 import type { PaymentGateway } from '../domain/payment/payment-gateway.port';
 import type { Product } from '../domain/product/product';
 import type { ProductRepository } from '../domain/product/product-repository.port';
-import type { Transaction } from '../domain/transaction/transaction';
+import type { Resolution, Transaction } from '../domain/transaction/transaction';
 import type { TransactionRepository } from '../domain/transaction/transaction-repository.port';
 
 export const fees = { baseFeeInCents: 250000, deliveryFeeInCents: 800000 };
@@ -74,7 +74,7 @@ export const mockTransactions = (): jest.Mocked<TransactionRepository> => ({
   findById: jest.fn(),
   findByIdempotencyKey: jest.fn(),
   createPending: jest.fn(),
-  applyResolution: jest.fn(),
+  applyResolution: jest.fn((resolution: Resolution) => Promise.resolve(resolution.transaction)),
 });
 
 export const mockGateway = (): jest.Mocked<PaymentGateway> => ({
