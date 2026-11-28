@@ -154,3 +154,12 @@ The API SHALL read its configuration from environment variables and SHALL refuse
 
 - **WHEN** `BASE_FEE_IN_CENTS` is not a non-negative integer
 - **THEN** startup fails with an error naming `BASE_FEE_IN_CENTS`
+
+### Requirement: Purchases carry both acceptance tokens
+
+`POST /transactions` SHALL require `acceptanceToken` (terms) and `personalDataAuthToken` (personal-data authorization), each a non-empty string of at most 512 characters. Both SHALL be forwarded to the gateway and SHALL never be stored or returned.
+
+#### Scenario: Missing personal-data authorization
+
+- **WHEN** a client creates a transaction without `personalDataAuthToken`
+- **THEN** the response is 400 and no transaction is recorded
