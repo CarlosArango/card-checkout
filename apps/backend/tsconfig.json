@@ -4,6 +4,8 @@
     "module": "commonjs",
     "target": "ES2024",
     "types": ["node", "jest"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
     "noEmit": true
   },
   "include": ["src"]

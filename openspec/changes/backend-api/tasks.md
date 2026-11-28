@@ -2,9 +2,9 @@
 
 ## 1. Dependencies, build and wiring proof
 
-- [ ] 1.1 Add the NestJS, Swagger, class-validator, class-transformer, Helmet, reflect-metadata, rxjs, supertest and type packages to the catalog and `apps/backend`, plus `@card-checkout/contracts` as `workspace:*`; verify `pnpm install` and `pnpm typecheck` pass
-- [ ] 1.2 Enable `experimentalDecorators` and `emitDecoratorMetadata`, add `tsconfig.build.json` and the `build`, `start`, `dev` and `migrate` scripts; verify `pnpm --filter @card-checkout/backend build` emits `dist/main.js`
-- [ ] 1.3 Verify with a smoke test that a Nest testing module injects a `useFactory` provider through `@Inject(TOKEN)` with an `import type` interface, and that `ValidationPipe` rejects an invalid DTO under ts-jest
+- [x] 1.1 Add the NestJS, Swagger, class-validator, class-transformer, Helmet, reflect-metadata, rxjs, supertest and type packages to the catalog and `apps/backend`, plus `@card-checkout/contracts` as `workspace:*`; verify `pnpm install` and `pnpm typecheck` pass
+- [x] 1.2 Enable `experimentalDecorators` and `emitDecoratorMetadata`, add `tsconfig.build.json` and the `build`, `start`, `dev` and `migrate` scripts; verify `pnpm --filter @card-checkout/backend build` emits `dist/main.js`
+- [x] 1.3 Verify with a smoke test that a Nest testing module injects a `useFactory` provider through `@Inject(TOKEN)` with an `import type` interface, and that `ValidationPipe` rejects an invalid DTO under ts-jest
 
 ## 2. Contracts and config
 

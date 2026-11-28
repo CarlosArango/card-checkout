@@ -39,6 +39,13 @@ Both `main.ts` and the tests call it. `main.ts` only loads the config, calls `cr
 
 **Decorators.** The backend tsconfig enables `experimentalDecorators` and `emitDecoratorMetadata`. Together with `isolatedModules`, TypeScript requires every type used in a decorated signature to exist at runtime. Constructor parameters are therefore injected with `@Inject(TOKEN)` and typed with interfaces imported via `import type`. Task 1.3 proves this works under ts-jest with a small smoke test, before any controller is written.
 
+**NestJS 12 is ESM-only; the backend stays CommonJS.** Nest 12 packages are `"type": "module"`.
+
+- **At runtime**, Node 26 `require`s ES modules natively, so the compiled CommonJS output loads Nest with no flag.
+- **Under Jest**, loading an ES module from CommonJS needs `vm.SyntheticModule`, so the test script sets `NODE_OPTIONS="--experimental-vm-modules --disable-warning=ExperimentalWarning"`.
+
+_Alternative:_ switch the backend to ESM (`"type": "module"`, `nodenext`), rejected because it means `.js` suffixes on every relative import and ESM Jest mocking, while today's CommonJS setup works with one flag.
+
 **Controllers map, nothing else.** Each handler:
 
 1. calls one use case;

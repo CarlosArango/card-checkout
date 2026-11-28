@@ -3,18 +3,38 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "migrate": "node --env-file-if-exists=../../.env dist/migrate.js",
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:build": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "dev:start": "node --env-file-if-exists=../../.env --watch dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --runInBand"
   },
   "dependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "@nestjs/platform-express": "catalog:",
+    "@nestjs/swagger": "catalog:",
+    "class-transformer": "catalog:",
+    "class-validator": "catalog:",
+    "helmet": "catalog:",
     "pg": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
     "typeorm": "catalog:"
   },
   "devDependencies": {
+    "@card-checkout/contracts": "workspace:*",
+    "@nestjs/testing": "catalog:",
+    "@types/express": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "@types/supertest": "catalog:",
     "jest": "catalog:",
+    "supertest": "catalog:",
     "ts-jest": "catalog:",
     "typescript": "catalog:"
   }
