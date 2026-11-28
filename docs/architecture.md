@@ -102,7 +102,7 @@ src/
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
     components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, CardBrandLogo
-    hooks/            useFocusTrap, useDelayedFlag
+    hooks/            useFocusTrap, useDelayedFlag, useInertOutside
   pages/
     product/              ProductPage + components/ hooks/ api.ts (getProduct) + tests
     checkout/             CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/ api.ts (createTransaction)
@@ -333,7 +333,7 @@ Browser ──► CloudFront ──► S3 (frontend)
 | Selection      | solid ink pill with white text (chips)                                                                          |
 | Signature      | butter "Only N left" sticker tilted −4° with a small heart; bouncing three-dot loader; friendly, short messages |
 
-**Contrast:** every text pair passes AA (the lowest is white on primary at 4.85:1), and control borders reach 3:1 (`line-strong`, 3.59:1). The frontend checks these ratios in a test that reads the tokens file.
+**Contrast:** every text pair passes AA (the lowest is white on primary at 4.85:1), and control borders reach 3:1 (`line-strong`, 3.59:1). The frontend checks these ratios in a test that reads the tokens file, and a second test fails on any hex color outside it. Prices go through `formatCop` (`domain/money.ts`), which formats integer cents as `es-CO` pesos without decimals.
 
 ---
 

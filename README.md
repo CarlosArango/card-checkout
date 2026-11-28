@@ -40,13 +40,23 @@ Until the real gateway adapter lands, the API uses a fake gateway that needs no 
 
 A purchase answers `PENDING` first, and its first `GET /api/v1/transactions/:id` returns the final status. A token in any other format ends the purchase as `ERROR`.
 
+## Run the frontend
+
+```bash
+pnpm --filter @card-checkout/frontend dev       # http://localhost:5173
+pnpm --filter @card-checkout/frontend build     # writes apps/frontend/dist
+```
+
+For now it shows the design system preview: every token, component and state of the Tiendita design system. The product page replaces it.
+
 ## Checks
 
 The same commands run in CI on every pull request and push to `main`.
 
-| Command             | What it checks                                                                  |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `pnpm format:check` | Prettier formatting (`pnpm format` fixes it)                                    |
-| `pnpm lint`         | ESLint with type-aware typescript-eslint rules                                  |
-| `pnpm typecheck`    | `tsc --noEmit` in every package                                                 |
-| `pnpm test`         | Jest in every package; fails below 80% lines, branches, functions or statements |
+| Command                                       | What it checks                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm format:check`                           | Prettier formatting (`pnpm format` fixes it)                                    |
+| `pnpm lint`                                   | ESLint with type-aware typescript-eslint rules                                  |
+| `pnpm typecheck`                              | `tsc --noEmit` in every package                                                 |
+| `pnpm test`                                   | Jest in every package; fails below 80% lines, branches, functions or statements |
+| `pnpm --filter @card-checkout/frontend build` | The frontend production build                                                   |
