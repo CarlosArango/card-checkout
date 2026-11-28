@@ -171,7 +171,7 @@ src/
   shared/errors.ts          DomainError union
   domain/{product,customer,delivery,transaction}/   entities + repository ports
   domain/payment/payment-gateway.port.ts
-  application/use-cases/    list-products, get-product, create-and-pay-transaction, sync-transaction-status
+  application/use-cases/    list-products, get-product, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
@@ -182,30 +182,31 @@ src/
 - **Unit tests:** Jest mocks on the ports; no in-memory adapters.
 - **Errors to HTTP:**
 
-| Error                                                       | Status |
-| ----------------------------------------------------------- | ------ |
-| `ProductNotFound`, `TransactionNotFound`                    | 404    |
-| `InsufficientStock`, `InvalidStatusTransition`              | 409    |
-| Validation (pipe with `whitelist` + `forbidNonWhitelisted`) | 400    |
-| `GatewayError`                                              | 502    |
+| Error                                                                            | Status |
+| -------------------------------------------------------------------------------- | ------ |
+| `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
+| `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
+| Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
+
+`GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
-| Method | Path                | Notes                                                                                                                      |
-| ------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/products`         | list with stock                                                                                                            |
-| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                       |
-| POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, cardToken, acceptanceToken, installments }` |
-| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                 |
-| GET    | `/customers/:id`    |                                                                                                                            |
-| GET    | `/deliveries/:id`   |                                                                                                                            |
+| Method | Path                | Notes                                                                                                                                          |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/products`         | list with stock                                                                                                                                |
+| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                                           |
+| POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, installments }` |
+| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                     |
+| GET    | `/customers/:id`    |                                                                                                                                                |
+| GET    | `/deliveries/:id`   |                                                                                                                                                |
 
 **`POST /transactions`, one step that creates and charges (KISS):**
 
 1. Upsert the customer by email and create the delivery as PENDING.
 2. PENDING transaction + **stock reservation** (`UPDATE … SET stock = stock - :q WHERE id = :id AND stock >= :q`), all inside one SQL transaction.
 3. Charge the gateway with the private key and the integrity signature.
-4. If the gateway declines or fails in that same request: release stock and leave the transaction DECLINED/ERROR (Result error track).
+4. If the gateway declines, the transaction becomes DECLINED; if the charge fails (rejected request or unreachable gateway), it becomes ERROR. Both release stock, and the transaction is returned with that status (not as a 502) so the client lands on a final state. If the gateway answers PENDING, the gateway id is stored and `GET /transactions/:id` syncs it later; a failed status query keeps it PENDING so polling continues.
 5. Response: `{ id, reference, status, totalInCents, … }`.
 6. A repeated request with the same `Idempotency-Key` returns the existing transaction; this covers a refresh mid-payment.
 
@@ -298,7 +299,7 @@ Browser ──► CloudFront ──► S3 (frontend)
 
 **Validating in frontend and backend is not duplication:** they are different trust boundaries.
 
-**Future improvements** (for the README, not to build now): gateway webhook; scheduled job that expires abandoned PENDING transactions; quantity selector.
+**Future improvements** (for the README, not to build now): gateway webhook; scheduled job that expires abandoned PENDING transactions; quantity selector; on a charge timeout, keep the transaction PENDING and reconcile it by reference instead of marking it ERROR (the gateway may have charged).
 
 ---
 
