@@ -14,6 +14,7 @@ describe('loadConfig', () => {
       fees: { baseFeeInCents: 250000, deliveryFeeInCents: 800000 },
       corsOrigin: 'http://localhost:5173',
       port: 4000,
+      paymentGateway: { kind: 'fake' },
     });
   });
 
@@ -38,5 +39,64 @@ describe('loadConfig', () => {
     ['CORS_ORIGIN', 'ftp://example.com', 'must use http: or https:'],
   ])('fails naming %s when it is %s', (name, value, message) => {
     expect(() => loadConfig({ ...valid, [name]: value })).toThrow(`${name} ${message}`);
+  });
+
+  describe('payment gateway', () => {
+    const sandbox = {
+      ...valid,
+      PAYMENT_GATEWAY: 'sandbox',
+      PAYMENT_API_URL: 'https://sandbox.example.co/v1/',
+      PAYMENT_PUBLIC_KEY: 'pub_test_abc',
+      PAYMENT_PRIVATE_KEY: 'prv_test_abc',
+      PAYMENT_INTEGRITY_SECRET: 'test_integrity_abc',
+    };
+
+    it.each([undefined, '', 'fake'])('uses the fake gateway when PAYMENT_GATEWAY is %p', (kind) => {
+      expect(loadConfig({ ...valid, PAYMENT_GATEWAY: kind }).paymentGateway).toEqual({
+        kind: 'fake',
+      });
+    });
+
+    it('reads the sandbox settings', () => {
+      expect(loadConfig(sandbox).paymentGateway).toEqual({
+        kind: 'sandbox',
+        apiUrl: 'https://sandbox.example.co/v1',
+        publicKey: 'pub_test_abc',
+        privateKey: 'prv_test_abc',
+        integritySecret: 'test_integrity_abc',
+      });
+    });
+
+    it('fails naming PAYMENT_GATEWAY when it is unknown', () => {
+      expect(() => loadConfig({ ...valid, PAYMENT_GATEWAY: 'live' })).toThrow(
+        'PAYMENT_GATEWAY must be fake or sandbox',
+      );
+    });
+
+    it.each([
+      'PAYMENT_API_URL',
+      'PAYMENT_PUBLIC_KEY',
+      'PAYMENT_PRIVATE_KEY',
+      'PAYMENT_INTEGRITY_SECRET',
+    ])('fails naming %s when the sandbox is selected without it', (name) => {
+      expect(() => loadConfig({ ...sandbox, [name]: undefined })).toThrow(name);
+    });
+
+    it.each([
+      ['PAYMENT_PUBLIC_KEY', 'pub_prod_abc'],
+      ['PAYMENT_PRIVATE_KEY', 'prv_prod_abc'],
+      ['PAYMENT_INTEGRITY_SECRET', 'prod_integrity_abc'],
+    ])('refuses the production value of %s', (name, value) => {
+      expect(() => loadConfig({ ...sandbox, [name]: value })).toThrow(
+        `${name} must be a sandbox key`,
+      );
+    });
+
+    it.each(['https://production.example.co/v1', 'http://sandbox.example.co/v1'])(
+      'refuses PAYMENT_API_URL %s',
+      (value) => {
+        expect(() => loadConfig({ ...sandbox, PAYMENT_API_URL: value })).toThrow('PAYMENT_API_URL');
+      },
+    );
   });
 });

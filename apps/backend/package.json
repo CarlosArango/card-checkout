@@ -10,7 +10,8 @@
     "dev:build": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "dev:start": "node --env-file-if-exists=../../.env --watch dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --runInBand"
+    "test": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --runInBand",
+    "test:sandbox": "PAYMENT_SANDBOX_TESTS=1 node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --runInBand --coverage=false sandbox.gateway.sandbox"
   },
   "dependencies": {
     "@nestjs/common": "catalog:",

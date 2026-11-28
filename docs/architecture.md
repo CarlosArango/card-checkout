@@ -189,7 +189,7 @@ src/
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
-    payment-gateway/        fake gateway now; HTTP adapter + integrity signature later
+    payment-gateway/        fake gateway, sandbox HTTP adapter (integrity signature), factory
   main.ts / migrate.ts       local entry points (lambda.ts arrives with infra-cdk)
 ```
 
@@ -202,7 +202,7 @@ src/
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
 
-Until the real adapter lands, the port is bound to `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
+`PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
 
 `GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
@@ -254,10 +254,19 @@ Exact URLs, keys and flows come from the gateway's public docs. **Verify each en
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 
+**Sandbox adapter (`SandboxPaymentGateway`):**
+
+- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
+- **Status mapping:** `PENDING`, `APPROVED`, `DECLINED` and `ERROR` map one to one, `VOIDED` maps to DECLINED, and anything else is a `GatewayError`.
+- **Errors:** network failures, timeouts, non-2xx answers and unexpected bodies become a `GatewayError` with a fixed reason plus the HTTP status. Reasons never include request or response bodies, so the card token and keys can't leak.
+- **Sandbox-only guard:** with `PAYMENT_GATEWAY=sandbox`, the API refuses to start unless `PAYMENT_API_URL` is `https` on a `sandbox.*` host and the keys carry the test prefixes (`pub_test_`, `prv_test_`, `test_integrity_`). Production keys or URLs can't be configured by mistake.
+- **Live check:** `pnpm --filter @card-checkout/backend test:sandbox` charges the approved and declined sandbox test cards end to end. CI never runs it.
+
 **Environment variables** (generic names; values in `.env`, which is git-ignored, and in SSM on AWS; never committed):
 
 ```
 # backend
+PAYMENT_GATEWAY=fake           # fake (default) or sandbox
 PAYMENT_API_URL=
 PAYMENT_PUBLIC_KEY=
 PAYMENT_PRIVATE_KEY=
@@ -357,7 +366,7 @@ Browser ──► CloudFront ──► S3 (frontend)
 2. `feat/backend-domain`: entities, Result and ports, with tests.
 3. `feat/backend-persistence`: TypeORM, migrations and seed.
 4. `feat/backend-api`: controllers, DTOs and Swagger.
-5. `feat/fake-payment-gateway`: a fake gateway mirroring the sandbox test cards, plus the second acceptance token. The real adapter (`feat/payment-gateway`: HTTP calls, signature, sandbox-only keys) follows once sandbox keys are available.
+5. `feat/fake-payment-gateway`: a fake gateway mirroring the sandbox test cards, plus the second acceptance token. Then `feat/backend-payment-gateway`: the sandbox HTTP adapter, signature and sandbox-only guard.
 6. `feat/frontend-design-system`: tokens and base components.
 7. `feat/frontend-product-page`.
 8. `feat/frontend-checkout`: form, validation and tokenization.

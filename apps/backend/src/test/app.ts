@@ -14,6 +14,7 @@ export const testConfig: AppConfig = {
   fees,
   corsOrigin: 'http://localhost:5173',
   port: 0,
+  paymentGateway: { kind: 'fake' },
 };
 
 export const startTestApp = async (

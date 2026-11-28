@@ -1,0 +1,115 @@
+## ADDED Requirements
+
+### Requirement: The gateway adapter is chosen at startup
+
+The API SHALL read `PAYMENT_GATEWAY`, which SHALL be `fake` or `sandbox` and SHALL default to `fake` when unset. With `sandbox`, the API SHALL refuse to start, with a message naming the variable, when `PAYMENT_API_URL`, `PAYMENT_PUBLIC_KEY`, `PAYMENT_PRIVATE_KEY` or `PAYMENT_INTEGRITY_SECRET` is missing.
+
+#### Scenario: Default
+
+- **WHEN** the API starts without `PAYMENT_GATEWAY`
+- **THEN** charges go through the fake gateway
+
+#### Scenario: Sandbox selected
+
+- **WHEN** the API starts with `PAYMENT_GATEWAY=sandbox` and all four payment variables set
+- **THEN** charges go through the sandbox adapter
+
+#### Scenario: Missing key
+
+- **WHEN** the API starts with `PAYMENT_GATEWAY=sandbox` and no `PAYMENT_PRIVATE_KEY`
+- **THEN** startup fails with an error naming `PAYMENT_PRIVATE_KEY`
+
+#### Scenario: Unknown adapter
+
+- **WHEN** the API starts with `PAYMENT_GATEWAY=live`
+- **THEN** startup fails with an error naming `PAYMENT_GATEWAY`
+
+### Requirement: Only sandbox credentials are accepted
+
+With the sandbox adapter, the API SHALL refuse to start when the public or private key is not a test key, or when `PAYMENT_API_URL` is not an `https` URL whose hostname starts with `sandbox.`. Test keys start with `pub_test_`, `prv_test_` and `test_integrity_`.
+
+#### Scenario: Production key
+
+- **WHEN** `PAYMENT_PRIVATE_KEY` starts with `prv_prod_`
+- **THEN** startup fails with an error naming `PAYMENT_PRIVATE_KEY` and saying only sandbox keys are allowed
+
+#### Scenario: Production URL
+
+- **WHEN** `PAYMENT_API_URL` is `https://production.example.co/v1`
+- **THEN** startup fails with an error naming `PAYMENT_API_URL`
+
+### Requirement: Sandbox charges are signed and authenticated
+
+A sandbox charge SHALL send one request authenticated with the private key, carrying the amount in cents, the currency, the customer email, the reference, the card token and installments, both acceptance tokens, and an integrity signature equal to the hex SHA-256 of reference, amount in cents, currency and integrity secret concatenated in that order.
+
+#### Scenario: Signature
+
+- **WHEN** a charge is made with reference `ref-1`, amount `1150000`, currency `COP` and integrity secret `secret`
+- **THEN** the request's signature is the SHA-256 hex of `ref-11150000COPsecret`
+
+#### Scenario: Request
+
+- **WHEN** a charge is made
+- **THEN** exactly one request is sent to the gateway's transactions endpoint, with the private key as a bearer token and the card token, installments, both acceptance tokens, email and reference in the body
+
+#### Scenario: Accepted charge
+
+- **WHEN** the gateway answers the charge with id `g1` and status `PENDING`
+- **THEN** the adapter returns gateway id `g1` and status PENDING
+
+### Requirement: Sandbox statuses map to transaction statuses
+
+A sandbox status read SHALL query the gateway transaction by id and SHALL map `PENDING`, `APPROVED`, `DECLINED` and `ERROR` to the same transaction status, and `VOIDED` to DECLINED. Any other status SHALL be a gateway error.
+
+#### Scenario: Approved
+
+- **WHEN** the gateway reports transaction `g1` as `APPROVED`
+- **THEN** the status read returns APPROVED
+
+#### Scenario: Voided
+
+- **WHEN** the gateway reports transaction `g1` as `VOIDED`
+- **THEN** the status read returns DECLINED
+
+#### Scenario: Unknown status
+
+- **WHEN** the gateway reports a status outside that list
+- **THEN** a gateway error is returned
+
+### Requirement: Sandbox failures become gateway errors without secrets
+
+A network failure, a response slower than 10 seconds, a non-2xx response or a body without the expected id and status SHALL produce a gateway error. Neither the error nor any log SHALL include the card token, the keys or the integrity secret.
+
+#### Scenario: Rejected request
+
+- **WHEN** the gateway answers the charge with status 422
+- **THEN** a gateway error is returned whose reason mentions the HTTP status and not the card token or keys
+
+#### Scenario: Unreachable gateway
+
+- **WHEN** the request fails at the network level or times out
+- **THEN** a gateway error is returned
+
+#### Scenario: Unexpected body
+
+- **WHEN** the gateway answers 201 with a body missing the transaction id
+- **THEN** a gateway error is returned
+
+### Requirement: Live sandbox test is opt-in
+
+The test suite SHALL include an end-to-end sandbox test that charges the sandbox's approved and declined test cards through the adapter, and SHALL skip it unless `PAYMENT_SANDBOX_TESTS=1`. When it is enabled without valid sandbox settings, it SHALL fail with the configuration error naming the missing or invalid variable.
+
+#### Scenario: Skipped by default
+
+- **WHEN** the tests run without `PAYMENT_SANDBOX_TESTS=1`
+- **THEN** the live sandbox test is skipped and makes no network call
+
+#### Scenario: Enabled without keys
+
+- **WHEN** the live test runs with `PAYMENT_SANDBOX_TESTS=1` and no `PAYMENT_API_URL`
+- **THEN** it fails with an error naming `PAYMENT_API_URL`
+
+#### Scenario: Approved and declined cards
+
+- **WHEN** the live test runs with sandbox keys
+- **THEN** the approved test card ends APPROVED and the declined test card ends DECLINED
