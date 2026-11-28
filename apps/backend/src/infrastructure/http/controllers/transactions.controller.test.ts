@@ -164,11 +164,25 @@ describe('transaction routes', () => {
       ['no delivery', { ...aRequest(), delivery: undefined }],
       ['an empty city', aRequest({ delivery: { ...aRequest().delivery, city: '' } })],
       ['an empty card token', aRequest({ card: { ...aRequest().card, token: '' } })],
+      ['a non-string email', { ...aRequest(), customer: { ...aRequest().customer, email: 42 } }],
     ])('answers 400 for %s without echoing the token', async (_, body) => {
       const res = await post(body).expect(400);
       expect(JSON.stringify(res.body)).not.toContain(token);
       expect(await countTransactions(dataSource)).toBe(0);
       expect(gateway.charge).not.toHaveBeenCalled();
+    });
+    it('answers 400 for malformed JSON without quoting the body', async () => {
+      const res = await http(app)
+        .post('/api/v1/transactions')
+        .set('Idempotency-Key', randomUUID())
+        .set('Content-Type', 'application/json')
+        .send(`{"card":{"token":${token}}}`)
+        .expect(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Request body is not valid JSON',
+      });
     });
   });
 

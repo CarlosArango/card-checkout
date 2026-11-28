@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import type { AppConfig } from './config';
 import { IDEMPOTENCY_KEY_HEADER } from './idempotency-key.decorator';
+import { InvalidJsonFilter } from './invalid-json.filter';
 
 export const API_PREFIX = 'api/v1';
 export const DOCS_PATH = 'api/docs';
@@ -33,6 +34,7 @@ export const configureApp = (app: INestApplication, config: AppConfig): INestApp
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
+  app.useGlobalFilters(new InvalidJsonFilter());
   setUpDocs(app);
   return app;
 };

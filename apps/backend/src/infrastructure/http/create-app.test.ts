@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { startTestApp, testConfig } from '../../test/app';
+import { createApp } from './create-app';
 import { http } from '../../test/http';
 
 type OpenApi = {
@@ -65,5 +66,13 @@ describe('createApp', () => {
       const res = await http(app).get('/api/v1/products').set('Origin', 'https://evil.example');
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     });
+  });
+
+  it('creates a configured app with its own module', async () => {
+    const created = await createApp(testConfig);
+    created.useLogger(false);
+    await created.init();
+    await http(created).get('/api/v1/products').expect(200);
+    await created.close();
   });
 });
