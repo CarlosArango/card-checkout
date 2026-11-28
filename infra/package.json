@@ -1,0 +1,28 @@
+{
+  "name": "@card-checkout/infra",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "bundle": "pnpm --filter @card-checkout/backend build && node scripts/bundle.mjs",
+    "synth": "pnpm bundle && pnpm build && cdk synth --quiet",
+    "deploy": "pnpm bundle && pnpm build && cdk deploy CardCheckoutStack --require-approval never",
+    "deploy:oidc": "pnpm build && cdk deploy CardCheckoutGithubOidc",
+    "destroy": "pnpm build && cdk destroy CardCheckoutStack",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "catalog:",
+    "constructs": "catalog:"
+  },
+  "devDependencies": {
+    "@types/jest": "catalog:",
+    "@types/node": "catalog:",
+    "aws-cdk": "catalog:",
+    "esbuild": "catalog:",
+    "jest": "catalog:",
+    "ts-jest": "catalog:",
+    "typescript": "catalog:"
+  }
+}

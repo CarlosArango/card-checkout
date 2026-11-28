@@ -4,7 +4,7 @@ Start after PR #8 (`frontend-product-page`) is merged, and rebase `feat/infra-cd
 
 ## 1. Package and versions
 
-- [ ] 1.1 Check on npm the current exact versions of `aws-cdk-lib`, `aws-cdk`, `constructs`, `esbuild`, `@codegenie/serverless-express`, `@aws-sdk/client-ssm` and `@aws-sdk/client-secrets-manager`, and check in the AWS Lambda runtimes docs whether `nodejs26.x` is GA (otherwise use `nodejs24.x` and note it in the architecture doc). Add them to the catalog. Create `infra/` (`@card-checkout/infra`) with `package.json`, `tsconfig`, `cdk.json`, `bin/app.ts`, a Jest config with the 80% threshold, and `synth`, `test` and `typecheck` scripts. Verify: `pnpm install --frozen-lockfile` after committing the lockfile, and `pnpm --filter @card-checkout/infra synth` on an empty stack.
+- [x] 1.1 Check on npm the current exact versions of `aws-cdk-lib`, `aws-cdk`, `constructs`, `esbuild`, `@codegenie/serverless-express`, `@aws-sdk/client-ssm` and `@aws-sdk/client-secrets-manager`, and check in the AWS Lambda runtimes docs whether `nodejs26.x` is GA (otherwise use `nodejs24.x` and note it in the architecture doc). Add them to the catalog. Create `infra/` (`@card-checkout/infra`) with `package.json`, `tsconfig`, `cdk.json`, `bin/app.ts`, a Jest config with the 80% threshold, and `synth`, `test` and `typecheck` scripts. Verify: `pnpm install --frozen-lockfile` after committing the lockfile, and `pnpm --filter @card-checkout/infra synth` on an empty stack.
 
 ## 2. Backend on Lambda
 
@@ -14,14 +14,14 @@ Start after PR #8 (`frontend-product-page`) is merged, and rebase `feat/infra-cd
 
 ## 3. Stack
 
-- [ ] 3.1 Add the network and the database: VPC, NAT instance, the functions' security group, and RDS with a generated secret. Tests: the "No public database" scenario. Verify: the tests pass and synth succeeds.
-- [ ] 3.2 Add the API function, the HTTP API with throttling, the migrate trigger after the database, and IAM limited to the named secret and parameters. Tests: the "Environment holds names only", "Throttling" and "Trigger after the database" scenarios. Verify: the tests pass.
-- [ ] 3.3 Add the frontend bucket, the distribution with the `/api/*` behavior, the SPA fallback function, the headers policy (sandbox URL from context), the bucket deployment of `apps/frontend/dist`, and outputs for the site URL. Tests: the "API path", "Client route on refresh", "API 404 passes through", "HTTP redirects", "Headers policy" and "Private bucket" scenarios, plus a unit test of the fallback function's rewrite. Verify: the tests pass.
-- [ ] 3.4 Add the budget, with the email from context. Test: the "Budget" scenario. Verify: the tests pass.
+- [x] 3.1 Add the network and the database: VPC, NAT instance, the functions' security group, and RDS with a generated secret. Tests: the "No public database" scenario. Verify: the tests pass and synth succeeds.
+- [x] 3.2 Add the API function, the HTTP API with throttling, the migrate trigger after the database, and IAM limited to the named secret and parameters. Tests: the "Environment holds names only", "Throttling" and "Trigger after the database" scenarios. Verify: the tests pass.
+- [x] 3.3 Add the frontend bucket, the distribution with the `/api/*` behavior, the SPA fallback function, the headers policy (sandbox URL from context), the bucket deployment of `apps/frontend/dist`, and outputs for the site URL. Tests: the "API path", "Client route on refresh", "API 404 passes through", "HTTP redirects", "Headers policy" and "Private bucket" scenarios, plus a unit test of the fallback function's rewrite. Verify: the tests pass.
+- [x] 3.4 Add the budget, with the email from context. Test: the "Budget" scenario. Verify: the tests pass.
 
 ## 4. Deploy pipeline
 
-- [ ] 4.1 Add `GithubOidcStack` and the `deploy:oidc` script. Test: the "Role trust" scenario, and that the role can only assume the CDK bootstrap roles. Verify: the tests pass.
+- [x] 4.1 Add `GithubOidcStack` and the `deploy:oidc` script. Test: the "Role trust" scenario, and that the role can only assume the CDK bootstrap roles. Verify: the tests pass.
 - [ ] 4.2 Add synth and the infra tests to `ci.yml`, and add `deploy.yml` (after CI succeeds on `main`, plus `workflow_dispatch`; OIDC credentials from `AWS_DEPLOY_ROLE_ARN`; frontend build with `VITE_API_URL=/api/v1`; `cdk deploy`; one deploy at a time). Verify: CI passes on the PR, and `deploy.yml` is valid (`actionlint`, or a dry read of the workflow syntax).
 
 ## 5. Docs and checks
