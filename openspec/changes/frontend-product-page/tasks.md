@@ -2,9 +2,9 @@
 
 ## 1. Dependencies and configuration
 
-- [ ] 1.1 Add `@reduxjs/toolkit` 2.15.0, `react-redux` 9.3.1 and `react-router` 8.5.3 to the pnpm catalog and the frontend dependencies; set `VITE_API_URL=http://localhost:3000/api/v1` in `.env.example`. Verify: `pnpm install --frozen-lockfile` passes after committing the lockfile.
-- [ ] 1.2 In `vite.config.ts`, read the root `.env` (`envDir`), fail with an error naming `VITE_API_URL` when it is empty, and define `__API_URL__` and `__DEV__`; declare both in `src/vite-env.d.ts` and set them as Jest globals. Verify: `build` passes with the variable set and fails naming it when it is unset.
-- [ ] 1.3 Add the `src/test/jsdom-with-fetch.cjs` test environment and the `mockApi` helper, with a test that stubs `GET /products` and reads it through `fetch`. Verify: the test passes.
+- [x] 1.1 Add `@reduxjs/toolkit` 2.15.0, `react-redux` 9.3.1 and `react-router` 8.5.3 to the pnpm catalog and the frontend dependencies; set `VITE_API_URL=http://localhost:3000/api/v1` in `.env.example`. Verify: `pnpm install --frozen-lockfile` passes after committing the lockfile.
+- [x] 1.2 In `vite.config.ts`, read the root `.env` (`envDir`), fail with an error naming `VITE_API_URL` when it is empty, and define `__API_URL__` and `__DEV__`; declare both in `src/vite-env.d.ts` and set them as Jest globals. Verify: `build` passes with the variable set and fails naming it when it is unset.
+- [x] 1.3 Add the `src/test/jsdom-with-fetch.cjs` test environment and the `mockApi` helper, with a test that stubs `GET /products` and reads it through `fetch`. Verify: the test passes.
 
 ## 2. App shell
 

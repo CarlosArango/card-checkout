@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "catalog:",
+    "@reduxjs/toolkit": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-redux": "catalog:",
+    "react-router": "catalog:"
   },
   "devDependencies": {
     "@card-checkout/contracts": "workspace:*",
