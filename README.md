@@ -47,7 +47,7 @@ pnpm --filter @card-checkout/frontend dev       # http://localhost:5173
 pnpm --filter @card-checkout/frontend build     # writes apps/frontend/dist
 ```
 
-For now it shows the design system preview: every token, component and state of the Tiendita design system. The product page replaces it.
+The frontend reads `VITE_API_URL` from the repository root `.env` (copy it from `.env.example`: `http://localhost:3000/api/v1`) and the build fails without it. Start the API first: the store at `/` lists its products, and each one opens at `/products/:id`.
 
 ## Checks
 

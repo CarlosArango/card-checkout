@@ -57,3 +57,12 @@ export function TruckIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function BagIcon(props: IconProps) {
+  return (
+    <Svg strokeWidth={1.2} {...props}>
+      <path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8z" />
+      <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+    </Svg>
+  );
+}

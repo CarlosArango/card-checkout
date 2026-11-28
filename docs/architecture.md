@@ -93,19 +93,22 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 
 ```
 src/
-  app/                store.ts, router.tsx, providers.tsx
+  app/                store.ts (makeStore), routes.tsx, AppLayout.tsx
   domain/             pure functions: luhn.ts, detectBrand.ts, expiry.ts, money.ts
   infrastructure/
-    api/baseApi.ts    createApi + fetchBaseQuery (base URL, timeouts, error mapping, tagTypes)
+    api/baseApi.ts    createApi + fetchBaseQuery (base URL, 10 s timeout, tagTypes)
+    api/uiError.ts    toUiError: RTK Query error → UiError kind
     storage/          checkoutSlice persistence (versioned key, validated on read)
   state/checkout/     checkoutSlice (the only client slice, persisted)
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
-    components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, CardBrandLogo
+    components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, ProductImage, CardBrandLogo
     hooks/            useFocusTrap, useDelayedFlag, useInertOutside
   pages/
-    product/              ProductPage + components/ hooks/ api.ts (getProduct) + tests
+    catalog/              CatalogPage (the store) + api.ts (listProducts) + tests
+    product/              ProductPage + api.ts (getProduct) + tests
     checkout/             CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/ api.ts (createTransaction)
+    not-found/            NotFoundPage
     transaction-status/   TransactionStatusPage + hooks/useTransactionPolling + api.ts (getTransaction)
 ```
 
@@ -118,8 +121,9 @@ src/
 ### State
 
 - **RTK Query** owns server state: cache, polling and tag invalidation.
-  - `getProduct` → `providesTags: Product`.
-  - `createTransaction` → `invalidatesTags: Product`, so step 5 shows updated stock automatically.
+  - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
+  - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
+  - `createTransaction` → `invalidatesTags: Product`.
 - **`checkoutSlice`**, persisted to localStorage, stores: step, `productId`, customer, delivery, `transactionId`, `idempotencyKey`, card brand and last 4 digits.
 - **Card number, CVC and card token NEVER enter Redux or storage.** They live in `CardForm` local state and are cleared on tokenization or unmount.
 - Rehydration validates shape and version; on mismatch the state is discarded.
@@ -127,12 +131,16 @@ src/
 
 ### Routes
 
-| Route               | Screen                                                            |
-| ------------------- | ----------------------------------------------------------------- |
-| `/`                 | Product (steps 1 and 5)                                           |
-| `/checkout`         | Card and delivery modal over the product (step 2), via `<Outlet>` |
-| `/checkout/summary` | Summary backdrop (step 3)                                         |
-| `/transactions/:id` | Final status (step 4)                                             |
+| Route                                   | Screen                                                            |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| `/`                                     | Store: the product list                                           |
+| `/products/:productId`                  | Product (steps 1 and 5)                                           |
+| `/products/:productId/checkout`         | Card and delivery modal over the product (step 2), via `<Outlet>` |
+| `/products/:productId/checkout/summary` | Summary backdrop (step 3)                                         |
+| `/transactions/:id`                     | Final status (step 4)                                             |
+| `*`                                     | Not found                                                         |
+
+All routes render inside `AppLayout` (header with the logo linking to `/`). `src/app/routes.tsx` exports the route objects, so tests build a memory router from the same definitions.
 
 A guard redirects when the previous step's data is missing.
 
@@ -149,9 +157,15 @@ useEffect(() => {
 - After a refresh, `transactionId` comes from the slice and polling resumes on its own.
 - After ~30 s a non-blocking delay message is shown.
 
+### Build-time constants and tests
+
+- `vite.config.ts` reads the repository root `.env` (`envDir: '../..'`), fails the build when `VITE_API_URL` is empty, and defines `__API_URL__` and `__DEV__`. Code never reads `import.meta.env`, because ts-jest compiles to CommonJS, where it is a syntax error; Jest sets both constants as globals.
+- Jest runs with `--experimental-vm-modules` (React Router 8 is ESM-only) in a jsdom environment that also exposes Node's `fetch` (`src/test/jsdom-with-fetch.cjs`).
+- Page tests render the whole app at a URL (`renderApp`) against a stubbed `fetch` (`mockApi`), so routing, the store and RTK Query run for real.
+
 ### UI quality
 
-- **Server states** as a discriminated union (`idle | loading | succeeded | failed`). `UiError` distinguishes `network | validation | conflict | server | gateway`.
+- **Server states** as a discriminated union (`idle | loading | succeeded | failed`). `UiError` distinguishes `network | not-found | validation | conflict | server | gateway`.
 - **Loading:** skeletons with the content's dimensions; spinner delayed ~300 ms; loading button with `aria-busy` and disabled (prevents double submit).
 - **Interaction:** `hover` only on pointer devices; `focus-visible` always visible with a 2 px ring; `active` with `scale(.98)`; `disabled` always with a visible reason; field validation on `blur`, then on `change` after the first error.
 - **Accessibility (WCAG 2.1 AA):** semantic HTML, `<label>` on every field and `autocomplete` (`cc-number`, `cc-exp`, `cc-csc`, `cc-name`, `email`, `tel`, `street-address`, …); `inputmode="numeric"`; `aria-invalid` + `aria-describedby` on errors; dialog with focus trap, Esc to close, `inert` background and focus return; `aria-live` for payment status; respect `prefers-reduced-motion`; `jest-axe` in tests.

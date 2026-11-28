@@ -45,3 +45,5 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://app:app@localhost:5432/card_checkout_test
       - run: pnpm --filter @card-checkout/frontend build
+        env:
+          VITE_API_URL: http://localhost:3000/api/v1
