@@ -33,12 +33,12 @@
 ## 5. Docs, headers and CORS
 
 - [x] 5.1 Add Swagger decorators and setup; verify with a test that `/api/docs-json` lists all six routes and the `Idempotency-Key` header, and that `/api/docs` answers 200
-- [ ] 5.2 Add Helmet (with the relaxed CSP only on `/api/docs`) and CORS; verify with tests for `nosniff`, no `X-Powered-By`, an allowed preflight from the configured origin and no CORS headers for another origin
+- [x] 5.2 Add Helmet (default CSP; Swagger UI renders under it) and CORS; verify with tests for `nosniff`, no `X-Powered-By`, an allowed preflight from the configured origin and no CORS headers for another origin
 
 ## 6. Local run and docs
 
-- [ ] 6.1 Add `main.ts` and `migrate.ts`, `CORS_ORIGIN` and `PORT` in `.env.example`, and README steps; verify by running `migrate` then `start` against the development database, and checking that `GET /api/v1/products` returns the seeded products and `/api/docs` loads
-- [ ] 6.2 Update `docs/architecture.md` (throttler and `@nestjs/config` dropped, Lambda handler moved to `infra-cdk`, card token passes through only, placeholder gateway) and the card-token wording in `CLAUDE.md` and `openspec/config.yaml`; verify by reading that the three agree
+- [x] 6.1 Add `main.ts` and `migrate.ts`, `CORS_ORIGIN` and `PORT` in `.env.example`, and README steps; verify by running `migrate` then `start` against the development database, and checking that `GET /api/v1/products` returns the seeded products and `/api/docs` loads
+- [x] 6.2 Update `docs/architecture.md` (throttler and `@nestjs/config` dropped, Lambda handler moved to `infra-cdk`, card token passes through only, placeholder gateway) and the card-token wording in `CLAUDE.md` and `openspec/config.yaml`; verify by reading that the three agree
 
 ## 7. Gates
 

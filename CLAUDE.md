@@ -7,7 +7,7 @@ Mobile-first SPA and API to buy a product paying by card through a payment gatew
 - Everything in English: code, comments, docs, commits, PRs.
 - Never write the payment gateway company's name anywhere. Use generic names (`payment-gateway`, `PAYMENT_*`).
 - Gateway calls always use the sandbox. Secrets live in `.env` (ignored) or AWS SSM, never in the repo.
-- Card number, CVC and card token never enter Redux, storage or our API.
+- Card number, CVC and card token never enter Redux or storage. Card number and CVC never reach our API; the card token only passes through it to the gateway and is never stored, logged or returned.
 - Fees and totals are computed only in the backend. Money is integer cents (COP).
 - Backend: business logic only in use cases and entities; controllers just map HTTP. Errors flow through `Result`, not exceptions.
 - Frontend: a page never imports from another page; `design-system` does not know Redux.

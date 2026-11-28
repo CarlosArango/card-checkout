@@ -93,7 +93,7 @@ Backend DTO classes `implements` them, and the backend imports them with `import
 
 **Placeholder gateway.** `NotConfiguredPaymentGateway` returns `err(gatewayError('payment gateway not configured'))` from both methods. Through the existing use case, a charge failure records ERROR and releases stock, so the full flow works end to end without pretending to approve. The `payment-gateway` change replaces the binding.
 
-**Swagger.** `@nestjs/swagger` serves the UI at `/api/docs` and the JSON at `/api/docs-json`. DTOs carry explicit `@ApiProperty` decorators (no CLI plugin, since the build is plain `tsc`). Token examples are clearly fake (`tok_test_example`). Helmet's default CSP blocks the Swagger UI's inline script, so the docs route gets a relaxed CSP. Every other route keeps Helmet's defaults. Task 5.2 verifies this in a test.
+**Swagger.** `@nestjs/swagger` serves the UI at `/api/docs` and the JSON at `/api/docs-json`. DTOs carry explicit `@ApiProperty` decorators (no CLI plugin, since the build is plain `tsc`). Token examples are clearly fake (`tok_test_example`). Swagger UI loads its scripts and styles as separate files, so it renders under Helmet's default CSP with no console errors (checked in a browser); every route, the docs included, keeps Helmet's defaults.
 
 **CORS.** `enableCors({ origin: config.corsOrigin, allowedHeaders: ['Content-Type', 'Idempotency-Key'], methods: ['GET', 'POST'] })`. There is a single origin because there is a single frontend.
 
@@ -115,4 +115,3 @@ _Alternative:_ `@nestjs/cli`, rejected because it is a large toolchain for what 
 - [NestJS 12 APIs differ from what this design assumes (dynamic modules, `ParseUUIDPipe`, `SwaggerModule.setup` paths)] → the first tasks build a minimal app and fail early. If an API moved, update this design before going on.
 - [Customer and delivery lookups by id expose PII to anyone holding the UUID] → acceptable for the challenge, which has no auth. Ids are random UUIDs, never listed, and only returned to the buyer. Noted as a future improvement.
 - [Always answering 201 hides whether a retry created anything] → harmless for the client, which only needs the transaction.
-- [Relaxing the CSP for Swagger] → scoped to `/api/docs` only.
