@@ -20,7 +20,7 @@ Local PostgreSQL 18 runs from `docker-compose.yml`. CI has no database yet.
 
 ## Decisions
 
-**`EntitySchema`, not decorators.** Persistence models are plain row types declared with `new EntitySchema<Row>()` in `infrastructure/persistence/typeorm/schemas/`, mapped to and from domain types by small mapper functions. This keeps `experimentalDecorators` out of the backend's tsconfig until NestJS needs it, and keeps domain types free of ORM concerns. _Alternative:_ decorator classes, rejected for now because TypeORM 1.x's decorator requirements are not documented on the pages checked, and they would couple row shape to class shape.
+**`EntitySchema`, not decorators.** Products, customers and deliveries are declared with `new EntitySchema<DomainType>()` in `infrastructure/persistence/typeorm/schemas.ts`, mapping camelCase properties to snake_case columns, so reads return domain objects with no mapper. Transactions are read with raw SQL (they need a join for `deliveryId`) and mapped by one `toTransaction` function. This keeps `experimentalDecorators` out of the backend's tsconfig until NestJS needs it, and keeps domain types free of ORM concerns. _Alternative:_ decorator classes, rejected because they would couple row shape to class shape.
 
 **Hand-written SQL migrations.** Migration classes implement `MigrationInterface` with `queryRunner.query(sql)` in `up` and `down`, and are listed as classes in the `DataSource` `migrations` option. `synchronize` stays `false`. `migrationsTransactionMode: 'each'`. Applied with `dataSource.runMigrations()`, so the Lambda can run them at deploy time without the TypeORM CLI or `ts-node`. Two migrations:
 

@@ -18,6 +18,8 @@ docker compose up -d
 
 `docker compose up -d` starts PostgreSQL on `localhost:5432` with the `DATABASE_URL` from `.env.example`. Stop it with `docker compose down` (data is kept in a named volume).
 
+Backend tests need that PostgreSQL running. They use a separate `card_checkout_test` database (`TEST_DATABASE_URL`), created and migrated from scratch on every run, so development data is never touched. The name must end in `_test`, or the tests refuse to start.
+
 ## Checks
 
 The same commands run in CI on every pull request and push to `main`.
