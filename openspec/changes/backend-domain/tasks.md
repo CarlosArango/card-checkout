@@ -21,7 +21,7 @@
 - [x] 4.1 Add a test helper that builds `jest.Mocked` ports and sample entities; implement `ListProducts` and `GetProduct` with tests for every `catalog` scenario; verify the tests pass
 - [x] 4.2 Implement `GetCustomer` and `GetDelivery` with tests for every `customer-delivery-lookup` scenario; verify the tests pass
 - [x] 4.3 Implement `CreateAndPayTransaction` with tests for every `payments` scenario: totals, stock reservation errors with no gateway call, returning customer, repeated key, concurrent duplicate, a single charge with reference and total, each gateway outcome, gateway failure returning an ERROR transaction, and no card token in the recorded draft; verify the tests pass
-- [ ] 4.4 Implement `SyncTransactionStatus` with tests for every "Get a transaction, syncing it if pending" scenario; verify the tests pass
+- [x] 4.4 Implement `SyncTransactionStatus` with tests for every "Get a transaction, syncing it if pending" scenario; verify the tests pass
 
 ## 5. Docs and gates
 
