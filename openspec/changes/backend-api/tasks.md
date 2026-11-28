@@ -13,8 +13,8 @@
 
 ## 3. App shell
 
-- [ ] 3.1 Add the tokens, `NotConfiguredPaymentGateway` (with a unit test), `AppModule.forRoot(config)` with factory providers for the data source, repositories and use cases, and `createApp(config)`; verify with a test that the app boots against the test database and closes cleanly
-- [ ] 3.2 Add `toHttpException`, `unwrap` and the presenters, with unit tests covering every `DomainError` type
+- [x] 3.1 Add the tokens, `NotConfiguredPaymentGateway` (with a unit test), `AppModule.forRoot(config)` with factory providers for the data source, repositories and use cases, and `createApp(config)`; verify with a test that the app boots against the test database and closes cleanly
+- [x] 3.2 Add `toHttpException`, `unwrap` and the presenters, with unit tests covering every `DomainError` type
 
 ## 4. Routes
 
