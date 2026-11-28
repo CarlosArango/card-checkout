@@ -7,8 +7,8 @@
 
 ## 2. Adapter
 
-- [ ] 2.1 Write `integritySignature` and `SandboxPaymentGateway.charge` with an injectable `fetch`, the 10 s timeout and the body guard. Tests: the "Signature", "Request", "Accepted charge", "Rejected request", "Unreachable gateway" and "Unexpected body" scenarios, plus a check that no error reason contains the token, the keys or the secret. Verify: the tests pass.
-- [ ] 2.2 Write `getStatus` and the shared status mapping. Tests: the "Approved", "Voided" and "Unknown status" scenarios, plus the status read failures. Verify: the tests pass.
+- [x] 2.1 Write `integritySignature` and `SandboxPaymentGateway.charge` with an injectable `fetch`, the 10 s timeout and the body guard. Tests: the "Signature", "Request", "Accepted charge", "Rejected request", "Unreachable gateway" and "Unexpected body" scenarios, plus a check that no error reason contains the token, the keys or the secret. Verify: the tests pass.
+- [x] 2.2 Write `getStatus` and the shared status mapping. Tests: the "Approved", "Voided" and "Unknown status" scenarios, plus the status read failures. Verify: the tests pass.
 - [ ] 2.3 Bind `PAYMENT_GATEWAY` in `app.module.ts` from the config. Tests: the "Default" and "Sandbox selected" scenarios (the module resolves the fake or the sandbox adapter). Verify: the tests pass, and the existing end-to-end purchase tests still pass with the fake.
 
 ## 3. Live test and docs
