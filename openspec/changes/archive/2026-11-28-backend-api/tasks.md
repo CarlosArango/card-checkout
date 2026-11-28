@@ -18,8 +18,8 @@
 
 ## 4. Routes
 
-- [ ] 4.1 Add the products controller; verify with HTTP tests for list, get with fees, unknown id (404) and malformed id (400)
-- [ ] 4.2 Add the customers and deliveries controllers; verify with HTTP tests for found, unknown (404) and malformed (400)
+- [x] 4.1 Add the products controller; verify with HTTP tests for list, get with fees, unknown id (404) and malformed id (400)
+- [x] 4.2 Add the customers and deliveries controllers; verify with HTTP tests for found, unknown (404) and malformed (400)
 - [x] 4.3 Add the create-transaction DTOs and the `IdempotencyKey` decorator; verify with HTTP tests for missing or invalid key, unknown fields, card number or CVC sent, quantity other than 1, bad last four, and that a 400 body never contains the token
 - [x] 4.4 Add the transactions controller; verify with HTTP tests for:
   - an approved purchase (201, no token in the response or the database);
@@ -42,7 +42,7 @@
 
 ## 7. Gates
 
-- [ ] 7.1 Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test`, and verify all pass with coverage above 80%; verify CI passes on the PR
+- [x] 7.1 Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test`, and verify all pass with coverage above 80%; verify CI passes on the PR
 
 ## Workflow follow-up
 
