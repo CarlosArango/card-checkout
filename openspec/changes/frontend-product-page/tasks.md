@@ -18,7 +18,7 @@
 
 ## 4. Store page
 
-- [ ] 4.1 Inject `listProducts` and build `CatalogPage`:
+- [x] 4.1 Inject `listProducts` and build `CatalogPage`:
   - cards that link to `/products/:id`, with price and `StockBadge`;
   - the responsive grid;
   - skeletons, the empty message, and an error with Retry.
