@@ -1,4 +1,6 @@
 import { DataSource } from 'typeorm';
+import { CreateSchema1795824000000 } from './migrations/1795824000000-create-schema';
+import { SeedProducts1795824000001 } from './migrations/1795824000001-seed-products';
 
 export type DataSourceConfig = {
   readonly url: string;
@@ -10,7 +12,7 @@ export const createDataSource = ({ url, poolSize }: DataSourceConfig): DataSourc
     type: 'postgres',
     url,
     entities: [],
-    migrations: [],
+    migrations: [CreateSchema1795824000000, SeedProducts1795824000001],
     migrationsTransactionMode: 'each',
     synchronize: false,
     logging: false,

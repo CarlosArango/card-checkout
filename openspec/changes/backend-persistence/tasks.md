@@ -8,9 +8,9 @@
 
 ## 2. Migrations and seed
 
-- [ ] 2.1 Write the `CreateSchema` migration (tables, CHECKs, uniques, foreign keys, defaults) and verify with tests: empty database gets four tables, a second run executes nothing, revert undoes it, and negative stock, duplicate idempotency key and unknown status are rejected
-- [ ] 2.2 Verify with a test that the transactions table has card brand and last-four columns and no column for card number, CVC or token
-- [ ] 2.3 Write the `SeedProducts` migration and verify with a test that a fresh database lists the seeded products with positive price and stock
+- [x] 2.1 Write the `CreateSchema` migration (tables, CHECKs, uniques, foreign keys, defaults) and verify with tests: empty database gets four tables, a second run executes nothing, revert undoes it, and negative stock, duplicate idempotency key and unknown status are rejected
+- [x] 2.2 Verify with a test that the transactions table has card brand and last-four columns and no column for card number, CVC or token
+- [x] 2.3 Write the `SeedProducts` migration and verify with a test that a fresh database lists the seeded products with positive price and stock
 
 ## 3. Read repositories
 
