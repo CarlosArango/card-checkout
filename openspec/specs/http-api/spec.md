@@ -124,7 +124,7 @@ The API SHALL serve an interactive OpenAPI UI at `/api/docs` and the OpenAPI JSO
 
 ### Requirement: Responses carry security headers and restricted CORS
 
-Every response SHALL include standard security headers (at least `X-Content-Type-Options: nosniff`, a frame-blocking policy and no `X-Powered-By`). CORS SHALL allow only the configured frontend origin and the `Content-Type` and `Idempotency-Key` request headers.
+Every response SHALL include standard security headers (at least `X-Content-Type-Options: nosniff`, a frame-blocking policy and no `X-Powered-By`). When `CORS_ORIGIN` is set, CORS SHALL allow only that origin and the `Content-Type` and `Idempotency-Key` request headers. When it is not set, the API SHALL send no CORS headers, so only same-origin pages can call it.
 
 #### Scenario: Security headers
 
@@ -141,9 +141,14 @@ Every response SHALL include standard security headers (at least `X-Content-Type
 - **WHEN** a request comes from any other origin
 - **THEN** the response does not allow it
 
+#### Scenario: No origin configured
+
+- **WHEN** `CORS_ORIGIN` is not set and a request comes from any origin
+- **THEN** the response has no `Access-Control-Allow-Origin` header
+
 ### Requirement: Configuration is validated at startup
 
-The API SHALL read its configuration from environment variables and SHALL refuse to start, with a message naming the variable, when one of these is missing or invalid: `DATABASE_URL`, `BASE_FEE_IN_CENTS`, `DELIVERY_FEE_IN_CENTS` or `CORS_ORIGIN`. The fees SHALL be non-negative integers.
+The API SHALL read its configuration from environment variables and SHALL refuse to start, with a message naming the variable, when one of these is missing or invalid: `DATABASE_URL`, `BASE_FEE_IN_CENTS` or `DELIVERY_FEE_IN_CENTS`. The fees SHALL be non-negative integers. `CORS_ORIGIN` is optional, but when set it SHALL be a valid `http` or `https` URL.
 
 #### Scenario: Missing variable
 
@@ -154,6 +159,11 @@ The API SHALL read its configuration from environment variables and SHALL refuse
 
 - **WHEN** `BASE_FEE_IN_CENTS` is not a non-negative integer
 - **THEN** startup fails with an error naming `BASE_FEE_IN_CENTS`
+
+#### Scenario: Invalid CORS origin
+
+- **WHEN** `CORS_ORIGIN` is set to something that is not an `http` or `https` URL
+- **THEN** startup fails with an error naming `CORS_ORIGIN`
 
 ### Requirement: Purchases carry both acceptance tokens
 
