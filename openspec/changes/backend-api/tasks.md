@@ -20,15 +20,15 @@
 
 - [ ] 4.1 Add the products controller; verify with HTTP tests for list, get with fees, unknown id (404) and malformed id (400)
 - [ ] 4.2 Add the customers and deliveries controllers; verify with HTTP tests for found, unknown (404) and malformed (400)
-- [ ] 4.3 Add the create-transaction DTOs and the `IdempotencyKey` decorator; verify with HTTP tests for missing or invalid key, unknown fields, card number or CVC sent, quantity other than 1, bad last four, and that a 400 body never contains the token
-- [ ] 4.4 Add the transactions controller; verify with HTTP tests for:
+- [x] 4.3 Add the create-transaction DTOs and the `IdempotencyKey` decorator; verify with HTTP tests for missing or invalid key, unknown fields, card number or CVC sent, quantity other than 1, bad last four, and that a 400 body never contains the token
+- [x] 4.4 Add the transactions controller; verify with HTTP tests for:
   - an approved purchase (201, no token in the response or the database);
   - an idempotent retry;
   - out of stock (409);
   - the placeholder gateway giving ERROR with stock released;
   - email casing reusing the customer;
   - `GET /transactions/:id` found and unknown
-- [ ] 4.5 Verify with an HTTP test that an unexpected error answers 500 with a generic body
+- [x] 4.5 Verify with an HTTP test that an unexpected error answers 500 with a generic body
 
 ## 5. Docs, headers and CORS
 

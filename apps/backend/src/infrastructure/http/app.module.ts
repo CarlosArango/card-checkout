@@ -23,6 +23,7 @@ import type { AppConfig } from './config';
 import { CustomersController } from './controllers/customers.controller';
 import { DeliveriesController } from './controllers/deliveries.controller';
 import { ProductsController } from './controllers/products.controller';
+import { TransactionsController } from './controllers/transactions.controller';
 import {
   CONFIG,
   CUSTOMERS,
@@ -42,6 +43,7 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       controllers: [
         ProductsController,
+        TransactionsController,
         CustomersController,
         DeliveriesController,
       ],
