@@ -32,7 +32,7 @@
 
 ## 5. Docs, headers and CORS
 
-- [ ] 5.1 Add Swagger decorators and setup; verify with a test that `/api/docs-json` lists all six routes and the `Idempotency-Key` header, and that `/api/docs` answers 200
+- [x] 5.1 Add Swagger decorators and setup; verify with a test that `/api/docs-json` lists all six routes and the `Idempotency-Key` header, and that `/api/docs` answers 200
 - [ ] 5.2 Add Helmet (with the relaxed CSP only on `/api/docs`) and CORS; verify with tests for `nosniff`, no `X-Powered-By`, an allowed preflight from the configured origin and no CORS headers for another origin
 
 ## 6. Local run and docs

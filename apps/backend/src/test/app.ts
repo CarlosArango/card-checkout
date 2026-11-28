@@ -22,7 +22,7 @@ export const startTestApp = async (
   const moduleRef = await customize(
     Test.createTestingModule({ imports: [AppModule.forRoot(testConfig)] }),
   ).compile();
-  const app = configureApp(moduleRef.createNestApplication({ logger: false }));
+  const app = configureApp(moduleRef.createNestApplication({ logger: false }), testConfig);
   await app.init();
   return app;
 };
