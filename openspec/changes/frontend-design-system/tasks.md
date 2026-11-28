@@ -15,8 +15,8 @@
 
 ## 3. Domain and hooks
 
-- [ ] 3.1 Write `formatCop` in `src/domain/money.ts` with tests
-- [ ] 3.2 Write `useDelayedFlag` and `useFocusTrap` with tests (fake timers; Tab wrap, initial focus, focus restore)
+- [x] 3.1 Write `formatCop` in `src/domain/money.ts` with tests
+- [x] 3.2 Write `useDelayedFlag` and `useFocusTrap` with tests (fake timers; Tab wrap, initial focus, focus restore)
 
 ## 4. Components
 
