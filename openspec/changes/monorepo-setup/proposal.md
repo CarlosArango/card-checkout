@@ -21,6 +21,7 @@ Every later change (backend, frontend, infra) needs one shared toolchain and an 
 ## Capabilities
 
 ### New Capabilities
+
 - `quality-gates`: the automatic checks every pull request must pass (formatting, lint, types, tests and the 80% coverage threshold) and how they report failure.
 - `local-dev-environment`: how a developer gets a working local setup (pinned toolchain, one-command install, local PostgreSQL, environment template without secrets).
 

@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `.nvmrc` (`26`) and root `package.json` (`private`, `packageManager: pnpm@12.23.0`, `engines.node >=26`); verify `node -v` reports 26 and `pnpm -v` at the root reports 12.23.0
 - [x] 1.2 Add `pnpm-workspace.yaml` with `apps/*`, `packages/*`, `infra` and a catalog of exact versions for TypeScript, ESLint, `@eslint/js`, typescript-eslint, `globals`, Prettier, Jest and ts-jest; add them as root dev dependencies via `catalog:`; verify `pnpm install` succeeds and creates `pnpm-lock.yaml`
-- [x] 1.3 Add `tsconfig.base.json` with the strictness flags from design.md; verify it parses with `pnpm exec tsc -p tsconfig.base.json --showConfig`
+- [x] 1.3 Add `tsconfig.base.json` with the strictness flags from design.md; verify it through a package that extends it (task 2.1), since a base config with no inputs cannot be compiled on its own
 
 ## 2. Contracts package
 
@@ -12,8 +12,8 @@
 
 ## 3. Lint and format
 
-- [ ] 3.1 Add `eslint.config.mjs` (`@eslint/js` recommended + typescript-eslint `recommendedTypeChecked` with `projectService`) and root `lint` script; verify `pnpm lint` passes, and fails on a temporary `const x: any = 1` in contracts (revert it)
-- [ ] 3.2 Add `.prettierrc`, `.prettierignore` and root `format` / `format:check` scripts; run `pnpm format` once; verify `pnpm format:check` passes, and fails on a temporarily misformatted file (revert it)
+- [x] 3.1 Add `eslint.config.mjs` (`@eslint/js` recommended + typescript-eslint `recommendedTypeChecked` with `projectService`) and root `lint` script; verify `pnpm lint` passes, and fails on a temporary `const x: any = 1` in contracts (revert it)
+- [x] 3.2 Add `.prettierrc`, `.prettierignore` and root `format` / `format:check` scripts; run `pnpm format` once; verify `pnpm format:check` passes, and fails on a temporarily misformatted file (revert it)
 
 ## 4. Tests and coverage gate
 

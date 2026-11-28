@@ -9,19 +9,21 @@ Later changes add `apps/backend` (NestJS, CommonJS), `apps/frontend` (Vite, ESM)
 ## Goals / Non-Goals
 
 **Goals:**
+
 - One root config each for TypeScript strictness, ESLint, Prettier and Jest that later packages extend with a few lines.
 - CI that mirrors the root scripts exactly, so "green locally" means "green in CI".
 
 **Non-Goals:**
+
 - Build or bundling setup for any app (each app's change owns it).
 - Coverage reporting to external services or PR comments; the README change reports coverage.
 - Pre-commit hooks (CI is the gate; hooks add a dependency for no extra guarantee).
 
 ## Decisions
 
-**Workspace and versions.** `pnpm-workspace.yaml` lists `apps/*`, `packages/*`, `infra`, and a `catalog:` with exact versions. Packages declare `"typescript": "catalog:"`. Root `package.json` sets `"packageManager": "pnpm@12.23.0"` and `"engines": { "node": ">=26" }`; `.nvmrc` holds `26`. Node 25+ no longer ships Corepack, so pnpm itself enforces the version: any installed pnpm switches to the one in `packageManager` (verified with pnpm 12.23.0 switching to 12.22.0). *Alternative:* per-package version ranges, rejected because versions drift and the requirements ask for pinned versions.
+**Workspace and versions.** `pnpm-workspace.yaml` lists `apps/*`, `packages/*`, `infra`, and a `catalog:` with exact versions. Packages declare `"typescript": "catalog:"`. Root `package.json` sets `"packageManager": "pnpm@12.23.0"` and `"engines": { "node": ">=26" }`; `.nvmrc` holds `26`. Node 25+ no longer ships Corepack, so pnpm itself enforces the version: any installed pnpm switches to the one in `packageManager` (verified with pnpm 12.23.0 switching to 12.22.0). _Alternative:_ per-package version ranges, rejected because versions drift and the requirements ask for pinned versions.
 
-**Shared configs as `.mjs`.** `eslint.config.mjs` and `jest.config.base.mjs` at the root, and each package's `jest.config.mjs` imports the base. The `.mjs` extension makes them ESM whatever the package's `type`, so the CommonJS backend and the ESM frontend share them unchanged. *Alternative:* TypeScript config files, rejected because Jest needs `ts-node` to read them.
+**Shared configs as `.mjs`.** `eslint.config.mjs` and `jest.config.base.mjs` at the root, and each package's `jest.config.mjs` imports the base. The `.mjs` extension makes them ESM whatever the package's `type`, so the CommonJS backend and the ESM frontend share them unchanged. _Alternative:_ TypeScript config files, rejected because Jest needs `ts-node` to read them.
 
 **TypeScript base holds strictness only.** `tsconfig.base.json` sets `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules`, `skipLibCheck` and `forceConsistentCasingInFileNames`. `module`, `target`, `lib` and `jsx` are left to each package, because NestJS and Vite need different values.
 
@@ -29,11 +31,11 @@ Later changes add `apps/backend` (NestJS, CommonJS), `apps/frontend` (Vite, ESM)
 
 **Prettier owns formatting.** `.prettierrc` uses defaults plus `singleQuote: true` and `printWidth: 100`. `.prettierignore` excludes `pnpm-lock.yaml`, `coverage`, `dist`, `cdk.out` and `.agents` (OpenSpec regenerates those files). `pnpm format:check` runs `prettier --check .`.
 
-**Coverage threshold per package.** `jest.config.base.mjs` exports `collectCoverage: true`, `coverageReporters: ['text-summary', 'lcov']` and `coverageThreshold.global` of 80 for lines, branches, functions and statements. Each package spreads it and adds its own `testEnvironment` and transform. Running Jest per package (`pnpm -r --if-present test`) means a well-tested backend cannot hide a poorly tested frontend. *Alternative:* one root Jest with `projects`, rejected because its threshold is global across packages.
+**Coverage threshold per package.** `jest.config.base.mjs` exports `collectCoverage: true`, `coverageReporters: ['text-summary', 'lcov']` and `coverageThreshold.global` of 80 for lines, branches, functions and statements. Each package spreads it and adds its own `testEnvironment` and transform. Running Jest per package (`pnpm -r --if-present test`) means a well-tested backend cannot hide a poorly tested frontend. _Alternative:_ one root Jest with `projects`, rejected because its threshold is global across packages.
 
 **`packages/contracts` now.** A types-only package (`@card-checkout/contracts`, `private`, `"types": "./src/index.ts"`, a `typecheck` script, no build, no tests) so lint, typecheck and the workspace have a real member from the first PR. It has no `test` script; `--if-present` skips it.
 
-**CI.** `.github/workflows/ci.yml` on `pull_request` to `main` and `push` to `main`, one job on `ubuntu-latest`: checkout → `pnpm/action-setup` (reads `packageManager`) → `actions/setup-node` with `node-version-file: .nvmrc` and pnpm cache → `pnpm install --frozen-lockfile` → `format:check` → `lint` → `typecheck` → `test`. `permissions: contents: read` and a `concurrency` group that cancels superseded runs on the same branch. Actions are pinned to their current major tags. *Alternative:* a matrix of separate jobs, rejected because it repeats the install for a small repo.
+**CI.** `.github/workflows/ci.yml` on `pull_request` to `main` and `push` to `main`, one job on `ubuntu-latest`: checkout → `pnpm/action-setup` (reads `packageManager`) → `actions/setup-node` with `node-version-file: .nvmrc` and pnpm cache → `pnpm install --frozen-lockfile` → `format:check` → `lint` → `typecheck` → `test`. `permissions: contents: read` and a `concurrency` group that cancels superseded runs on the same branch. Actions are pinned to their current major tags. _Alternative:_ a matrix of separate jobs, rejected because it repeats the install for a small repo.
 
 **Local PostgreSQL.** `docker-compose.yml` with one `postgres` service on a pinned major Alpine tag (confirmed on Docker Hub during apply), port `5432`, a named volume, and a `pg_isready` healthcheck. User, password and database are local-only values (`app` / `app` / `card_checkout`) and appear in `.env.example` as `DATABASE_URL=postgresql://app:app@localhost:5432/card_checkout`. They are not secrets: the container only listens locally and never runs outside a developer machine.
 

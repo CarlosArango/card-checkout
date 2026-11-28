@@ -6,6 +6,9 @@
     "node": ">=26"
   },
   "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {
