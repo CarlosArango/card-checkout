@@ -13,7 +13,7 @@ import type { DeliveryRepository } from '../../domain/delivery/delivery-reposito
 import type { PaymentGateway } from '../../domain/payment/payment-gateway.port';
 import type { ProductRepository } from '../../domain/product/product-repository.port';
 import type { TransactionRepository } from '../../domain/transaction/transaction-repository.port';
-import { FakePaymentGateway } from '../payment-gateway/fake.gateway';
+import { paymentGatewayFor } from '../payment-gateway/payment-gateway.factory';
 import { TypeOrmCustomerRepository } from '../persistence/typeorm/customer.repository';
 import { createDataSource } from '../persistence/typeorm/data-source';
 import { TypeOrmDeliveryRepository } from '../persistence/typeorm/delivery.repository';
@@ -73,7 +73,7 @@ export class AppModule implements OnApplicationShutdown {
           useFactory: (ds: DataSource) => new TypeOrmTransactionRepository(ds),
           inject: [DATA_SOURCE],
         },
-        { provide: PAYMENT_GATEWAY, useFactory: () => new FakePaymentGateway(randomUUID) },
+        { provide: PAYMENT_GATEWAY, useFactory: () => paymentGatewayFor(config.paymentGateway) },
         {
           provide: ListProducts,
           useFactory: (products: ProductRepository) => new ListProducts(products),
