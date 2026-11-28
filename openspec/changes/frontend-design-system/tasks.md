@@ -10,7 +10,7 @@
 
 ## 2. Tokens
 
-- [ ] 2.1 Write `src/design-system/tokens/tokens.css` with the semantic `@theme` tokens, including `line-strong`, the focus ring, the radius and the offset shadow
+- [ ] 2.1 Write `src/design-system/tokens/tokens.css` with the semantic `@theme` tokens, including `line-strong`, the focus ring, the radii and the soft shadow
 - [ ] 2.2 Write the contrast test over the declared pairs and the no-hex-outside-tokens test
 
 ## 3. Domain and hooks
@@ -22,14 +22,15 @@
 
 Each component gets a test for its behavior and a `jest-axe` check.
 
-- [ ] 4.1 Button (primary and secondary variants, loading, disabled with a reason)
+- [ ] 4.1 Button (primary and secondary variants, loading, disabled with a reason) and IconButton (floating and quiet variants, required label)
 - [ ] 4.2 Input and Field (label, hint, error, `aria-invalid`, `aria-describedby`)
 - [ ] 4.3 Modal and Backdrop (portal, dialog semantics, Escape, focus trap, inert background, focus return, responsive classes)
 - [ ] 4.4 Skeleton and Spinner (dimensions, hidden from assistive technology, delayed status)
-- [ ] 4.5 Alert, Badge (stock variant), Price and CardBrandLogo
+- [ ] 4.5 Alert, Badge (stock sticker), Price and CardBrandLogo
+- [ ] 4.6 Chip and ChipGroup (radio semantics, roving tabindex, arrow keys, click)
 
 ## 5. Preview, docs and checks
 
 - [ ] 5.1 Build `DesignSystemPreview` with every component and state, and check it in the browser at 375 px and 1024 px
-- [ ] 5.2 Update the README (run the frontend) and `docs/architecture.md` (the `line-strong` token, the contrast check done, `formatCop`, the font fallback if used)
+- [ ] 5.2 Update the README (run the frontend) and `docs/architecture.md` (the design section rewritten for Tiendita, IconButton and Chip in the component list, the contrast check done, `formatCop`)
 - [ ] 5.3 Run format check, lint, typecheck and tests with coverage over 80% for the frontend, then a build

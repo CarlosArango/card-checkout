@@ -7,23 +7,28 @@
 - **Stack:** React 19.3.1, Vite 8.4.0, Tailwind 4.3.5, Jest 30 with jsdom, Testing Library and jest-axe.
 - **Folder layout:** `src/design-system/{tokens,components,hooks}`, `src/domain`.
 - **Rule:** `design-system` does not know Redux.
-- **Visual direction "Mercado Fino":** the color values, Archivo, 4 px radius, 1 px borders, and a flat ink offset shadow only on the primary action.
+- **Visual direction:** "Mercado Fino" (Archivo, 4 px radius, flat ink offset shadow). This change replaces it with "Tiendita", chosen after reviewing both on a design canvas; the architecture doc's design section is rewritten to match.
 - **UI quality rules:** focus ring, hover on pointer devices only, delayed spinner, bottom-sheet modal, fields of at least 16 px, `jest-axe`.
 
 Its open item is "formal design system (tokens + components + states) and AA contrast check of every pair".
 
-Measured contrast of the documented colors (WCAG relative luminance):
+Measured contrast of the Tiendita colors (WCAG relative luminance):
 
-| Pair                         | Ratio  | Use        | Result                 |
-| ---------------------------- | ------ | ---------- | ---------------------- |
-| ink on background            | 18.8:1 | text       | pass                   |
-| white on primary (guava)     | 7.18:1 | text       | pass                   |
-| primary on background        | 7.18:1 | text/links | pass                   |
-| mango on ink                 | 10.1:1 | text       | pass                   |
-| secondary text on background | 6.98:1 | text       | pass                   |
-| success on background        | 6.48:1 | text       | pass                   |
-| error on background          | 8.93:1 | text       | pass                   |
-| line on background           | 1.23:1 | borders    | fails 3:1 for controls |
+| Pair                               | Ratio  | Use            | Minimum |
+| ---------------------------------- | ------ | -------------- | ------- |
+| ink `#1F1D1C` on surface `#FFFFFF` | 16.8:1 | text           | 4.5     |
+| ink on canvas `#F7F5F2`            | 15.4:1 | text           | 4.5     |
+| white on primary `#C93D62`         | 4.85:1 | button text    | 4.5     |
+| white on ink                       | 16.8:1 | selected chip  | 4.5     |
+| muted `#6A6461` on surface         | 5.82:1 | secondary text | 4.5     |
+| muted on canvas                    | 5.35:1 | secondary text | 4.5     |
+| muted on line `#ECE8E4`            | 4.77:1 | disabled text  | 4.5     |
+| ink on butter `#FFF0C2`            | 14.8:1 | stock sticker  | 4.5     |
+| success `#2F7A55` on canvas        | 4.78:1 | alert text     | 4.5     |
+| error `#B42D45` on surface         | 6.17:1 | error text     | 4.5     |
+| error on canvas                    | 5.67:1 | alert text     | 4.5     |
+| line-strong `#8C8682` on surface   | 3.59:1 | input borders  | 3       |
+| line `#ECE8E4` on surface          | 1.2:1  | dividers only  | none    |
 
 ## Goals / Non-Goals
 
@@ -71,15 +76,17 @@ Measured contrast of the documented colors (WCAG relative luminance):
 `tokens.css` does `@import "tailwindcss"` and declares a single `@theme` layer with semantic names. This generates utilities such as `bg-primary`, `text-ink` and `border-line-strong`.
 
 - **Colors:**
-  - `--color-background` `#FFFFFF`, `--color-ink` `#14110F`;
-  - `--color-primary` `#A8231F`, `--color-on-primary` `#FFFFFF`, `--color-accent` `#F2B33D`;
-  - `--color-muted` `#5F5853`;
-  - `--color-line` `#EBE7E3` (dividers only), `--color-line-strong` `#8A817B` (control borders, 3.81:1);
-  - `--color-success` `#1D6B45`, `--color-error` `#8F1C1C`.
-- **Other tokens:** `--font-sans` (Archivo), `--radius-sm` 4 px, `--shadow-offset` `3px 3px 0 var(--color-ink)`.
-- **Focus ring:** uses `ink`, which has the highest contrast on white.
-- **`line-strong`:** a new token. The documented line color is kept for dividers, where 3:1 is not required.
-- **Alternative rejected:** a primitive layer under the semantic one. The architecture asks for a single layer, and there are only eleven colors.
+  - `--color-canvas` `#F7F5F2` (page), `--color-surface` `#FFFFFF` (cards, sheets, inputs);
+  - `--color-ink` `#1F1D1C`, `--color-muted` `#6A6461`;
+  - `--color-primary` `#C93D62`, `--color-on-primary` `#FFFFFF`;
+  - `--color-line` `#ECE8E4` (dividers only), `--color-line-strong` `#8C8682` (control borders);
+  - `--color-butter` `#FFF0C2` (stock sticker);
+  - `--color-success` `#2F7A55`, `--color-error` `#B42D45`.
+- **Radii:** `--radius-input` 12 px, `--radius-photo` 24 px, `--radius-card` 28 px; buttons, chips and badges are fully round.
+- **Shadow:** one soft `--shadow-float` `0 6px 24px rgb(31 29 28 / 0.08)` for anything that floats (cards, icon buttons, dialogs). No offset or hard shadows.
+- **Font:** `--font-sans` Figtree. Titles 700 with −0.03 em tracking; body 400 at 16 px; prices 700.
+- **Focus ring:** 2 px `ink` with a 3 px offset. A focused input also turns its border ink.
+- **Alternative rejected:** a primitive layer under the semantic one. The architecture asks for a single layer, and there are only twelve colors.
 
 ### Contrast test reads the token file
 
@@ -87,12 +94,17 @@ Measured contrast of the documented colors (WCAG relative luminance):
 
 A second test walks `src/` and fails on any hex color outside `tokens.css`.
 
-### Self-hosted variable Archivo
+### Self-hosted variable Figtree
 
-`@fontsource-variable/archivo` is imported in `main.tsx`, using its width-axis file if the package ships one, so `font-stretch: 125%` works for headings.
+`@fontsource-variable/figtree` is imported in `main.tsx`.
 
 - **Why self-hosted:** no request to a third-party font host, and a stricter CSP later (`font-src 'self'`).
-- **Fallback:** if the width axis is not shipped, headings use weight 700 at normal width, and the docs record the gap.
+
+### IconButton and Chip
+
+- **IconButton:** a 44 px round button holding one stroke icon. It requires an `aria-label`. It comes in a `floating` variant (surface with the soft shadow, for buttons over photos) and a `quiet` variant (canvas fill, for close buttons inside sheets).
+- **Chip and ChipGroup:** ChipGroup renders `role="radiogroup"` with a label, and each Chip is `role="radio"` with `aria-checked`. Arrow keys move the selection, and only the checked chip is in the Tab order (roving tabindex). The checked chip is solid ink with white text; the others have a `line-strong` border. The checkout uses them for installments (1, 3, 6, 12).
+- **Why chips instead of a select:** four large touch targets show every option at once, and this is the pattern the chosen design uses for selections.
 
 ### Modal and Backdrop are custom, not `<dialog>`
 
@@ -111,13 +123,13 @@ Both render through a portal into `document.body`:
 
 ### `useDelayedFlag(active, delayMs = 300)`
 
-Returns `true` only after `active` has stayed true for `delayMs`. Spinner uses it, and pages will reuse it (for example the 30 s polling notice). Tests use Jest fake timers.
+Returns `true` only after `active` has stayed true for `delayMs`. Spinner uses it (three bouncing dots, which stay still under reduced motion), and pages will reuse it (for example the 30 s polling notice). Tests use Jest fake timers.
 
 ### `formatCop` in `src/domain/money.ts`
 
 `formatCop(cents)` uses `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` on `cents / 100`. It is pure, so the checkout and summary pages can reuse it.
 
-Price uses it and renders weight 300 for its `lg` size, as the architecture asks.
+Price uses it and renders three sizes, all at weight 700.
 
 ### Component API style
 

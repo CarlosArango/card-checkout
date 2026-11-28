@@ -55,7 +55,7 @@ Every interactive control SHALL:
 
 ### Requirement: Buttons prevent double submits
 
-Button SHALL have a primary and a secondary variant, and only the primary one SHALL carry the flat offset shadow. While loading, a button SHALL set `aria-busy`, ignore clicks and keep its width.
+Button SHALL be fully round, with a primary variant (strawberry fill) and a secondary variant (ink outline). While loading, a button SHALL set `aria-busy`, ignore clicks and keep its width.
 
 #### Scenario: Click while loading
 
@@ -162,12 +162,35 @@ CardBrandLogo SHALL render a mark for VISA, MASTERCARD, AMEX, DINERS and OTHER. 
 
 ### Requirement: Badges
 
-Badge SHALL render short labels. Its `stock` variant SHALL be the signature tag: tilted −3°, ink background and mango text.
+Badge SHALL render short labels as round pills. Its `stock` variant SHALL be the signature sticker: butter background, ink text, a small decorative heart hidden from assistive technology, and tilted −4°.
 
 #### Scenario: Stock badge
 
-- **WHEN** a stock badge is rendered with "3 left"
-- **THEN** the text "3 left" is shown
+- **WHEN** a stock badge is rendered with "Only 3 left"
+- **THEN** the text "Only 3 left" is shown and the heart is `aria-hidden`
+
+### Requirement: Icon buttons are labelled
+
+IconButton SHALL be a round button at least 44 px square that holds one icon. It SHALL require an accessible label, and its icon SHALL be hidden from assistive technology.
+
+#### Scenario: Close button
+
+- **WHEN** an IconButton is rendered with the label "Close"
+- **THEN** it is a button with the accessible name "Close"
+
+### Requirement: Chip groups are single-choice radio groups
+
+ChipGroup SHALL render `role="radiogroup"` with an accessible label, and each Chip SHALL be `role="radio"` with `aria-checked`. Only the checked chip SHALL be reachable with Tab. Arrow keys SHALL move the selection to the next or previous chip, wrapping at the ends. Clicking a chip SHALL select it.
+
+#### Scenario: Arrow key
+
+- **WHEN** chip "1" is checked and the user presses the right arrow key
+- **THEN** chip "3" becomes checked and focused
+
+#### Scenario: Click
+
+- **WHEN** the user clicks chip "6"
+- **THEN** the group reports "6" as its value
 
 ### Requirement: Components pass automated accessibility checks
 

@@ -101,7 +101,7 @@ src/
   state/checkout/     checkoutSlice (the only client slice, persisted)
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
-    components/       Button, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, CardBrandLogo
+    components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, CardBrandLogo
     hooks/            useFocusTrap, useDelayedFlag
   pages/
     product/              ProductPage + components/ hooks/ api.ts (getProduct) + tests
@@ -315,23 +315,25 @@ Browser ──► CloudFront ──► S3 (frontend)
 
 **Wireframe decisions:** step 2 is one form with two sections; the terms checkbox lives in the summary; installments selector defaults to 1; one unit per purchase.
 
-**Visual direction: "Mercado Fino"**, a neighborhood store with a premium finish.
+**Visual direction: "Tiendita"**, minimalist and friendly: white cards on a warm gray canvas, round shapes, one soft shadow and a single strawberry accent. It replaced the first direction ("Mercado Fino") after both were reviewed on a design canvas.
 
-| Token           | Value                                                                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Background      | `#FFFFFF`                                                                                                                                                      |
-| Ink             | `#14110F`                                                                                                                                                      |
-| Primary (guava) | `#A8231F` (white text)                                                                                                                                         |
-| Accent (mango)  | `#F2B33D`, only as a detail on ink, never as a large background                                                                                                |
-| Secondary text  | `#5F5853`                                                                                                                                                      |
-| Line            | `#EBE7E3`                                                                                                                                                      |
-| Success / Error | `#1D6B45` / `#8F1C1C`                                                                                                                                          |
-| Typography      | Archivo (Google Fonts); headings `font-stretch: 125%` at 700; body 400 at 16 px; large price at weight 300                                                     |
-| Radius          | 4 px                                                                                                                                                           |
-| Borders         | 1 px                                                                                                                                                           |
-| Signature       | flat offset shadow `3px 3px 0` in ink, only on the primary action; stock tag tilted (−3°) black with mango text; full-bleed product photo on a dark background |
+| Token          | Value                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| Canvas         | `#F7F5F2` (page)                                                                                                |
+| Surface        | `#FFFFFF` (cards, sheets, inputs)                                                                               |
+| Ink            | `#1F1D1C`                                                                                                       |
+| Muted          | `#6A6461` (secondary text)                                                                                      |
+| Primary        | `#C93D62` strawberry, white text; main action only                                                              |
+| Line           | `#ECE8E4` dividers; `#8C8682` (`line-strong`) for input and chip borders                                        |
+| Butter         | `#FFF0C2`, only for the stock sticker                                                                           |
+| Success, error | `#2F7A55`, `#B42D45`                                                                                            |
+| Typography     | Figtree, self-hosted; titles 700 with −3% tracking; body 400 at 16 px; prices 700                               |
+| Radius         | inputs 12 px, photos 24 px, cards 28 px; buttons, chips and badges fully round                                  |
+| Depth          | one soft shadow `0 6px 24px` at 8% ink, for anything that floats                                                |
+| Selection      | solid ink pill with white text (chips)                                                                          |
+| Signature      | butter "Only N left" sticker tilted −4° with a small heart; bouncing three-dot loader; friendly, short messages |
 
-**Pending:** formal design system (tokens + components + states) and AA contrast check of every pair.
+**Contrast:** every text pair passes AA (the lowest is white on primary at 4.85:1), and control borders reach 3:1 (`line-strong`, 3.59:1). The frontend checks these ratios in a test that reads the tokens file.
 
 ---
 
