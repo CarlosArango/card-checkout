@@ -26,16 +26,16 @@ The API SHALL read `PAYMENT_GATEWAY`, which SHALL be `fake` or `sandbox` and SHA
 
 ### Requirement: Only sandbox credentials are accepted
 
-With the sandbox adapter, the API SHALL refuse to start when the public or private key is not a test key, or when `PAYMENT_API_URL` is not an `https` URL on the gateway's sandbox host.
+With the sandbox adapter, the API SHALL refuse to start when the public or private key is not a test key, or when `PAYMENT_API_URL` is not an `https` URL whose hostname starts with `sandbox.`. Test keys start with `pub_test_`, `prv_test_` and `test_integrity_`.
 
 #### Scenario: Production key
 
-- **WHEN** `PAYMENT_PRIVATE_KEY` is a production key
+- **WHEN** `PAYMENT_PRIVATE_KEY` starts with `prv_prod_`
 - **THEN** startup fails with an error naming `PAYMENT_PRIVATE_KEY` and saying only sandbox keys are allowed
 
 #### Scenario: Production URL
 
-- **WHEN** `PAYMENT_API_URL` points at the gateway's production host
+- **WHEN** `PAYMENT_API_URL` is `https://production.example.co/v1`
 - **THEN** startup fails with an error naming `PAYMENT_API_URL`
 
 ### Requirement: Sandbox charges are signed and authenticated

@@ -2,7 +2,7 @@
 
 ## 1. Facts and config
 
-- [ ] 1.1 Read the gateway's current public API docs and record in `design.md`: the sandbox base URL and host, the test key prefixes, the create-transaction endpoint with its body fields and response, the status endpoint with its auth, the status values, and whether the backend needs the public key. Never write the company's name. Verify: the design's "Endpoints and payloads" section lists each fact with the doc page it came from (URL kept out of the repo if it names the company).
+- [x] 1.1 Read the gateway's current public API docs and record in `design.md`: the sandbox base URL and host, the test key prefixes, the create-transaction endpoint with its body fields and response, the status endpoint with its auth, the status values, and whether the backend needs the public key. Never write the company's name. Verify: the design's "Endpoints and payloads" section lists each fact with the doc page it came from (URL kept out of the repo if it names the company).
 - [ ] 1.2 Extend `loadConfig` with `paymentGateway` (`PAYMENT_GATEWAY` defaulting to `fake`; with `sandbox`: required keys, an `https` URL on the sandbox host, test key prefixes), and add `PAYMENT_GATEWAY=fake` to `.env.example`. Tests: one per scenario of "The gateway adapter is chosen at startup" and "Only sandbox credentials are accepted". Verify: the tests pass.
 
 ## 2. Adapter

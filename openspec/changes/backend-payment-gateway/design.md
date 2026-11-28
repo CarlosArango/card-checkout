@@ -30,16 +30,34 @@
 
 ## Decisions
 
-### Endpoints and payloads come from the public docs, verified first
+### Endpoints and payloads (verified in the gateway's public docs, 2026-11-28)
 
-- Task 1.1 reads the gateway's current public docs and records in this design, before coding:
-  - the sandbox base URL and host;
-  - the key prefixes for test keys;
-  - the transactions endpoint and its body fields (amount in cents, currency, signature, customer email, reference, payment method with type CARD, token and installments, acceptance token, personal-data auth token);
-  - the response shape (`data.id`, `data.status`);
-  - the status read endpoint and the auth it needs.
-- The architecture doc says to verify each endpoint in the docs, and the field names are the riskiest guess in this change, so they are confirmed before the code depends on them.
-- The docs and code never name the company. Constants use generic names (`SANDBOX_HOST`, `TEST_KEY_PREFIXES`).
+Pages read: environments and keys, acceptance tokens, transactions, integrity signature, sandbox test data, errors. Nothing here names the company, and neither will the code.
+
+- **Base URLs:** the sandbox API lives at `https://sandbox.<gateway-domain>/v1` and production at `https://production.<gateway-domain>/v1`. The guard can't hard-code the domain without naming the company, so it requires an `https` URL whose hostname starts with `sandbox.`.
+- **Key prefixes:**
+
+  | Key       | Sandbox           | Production        |
+  | --------- | ----------------- | ----------------- |
+  | Public    | `pub_test_`       | `pub_prod_`       |
+  | Private   | `prv_test_`       | `prv_prod_`       |
+  | Integrity | `test_integrity_` | `prod_integrity_` |
+  | Events    | `test_events_`    | `prod_events_`    |
+
+- **Create:** `POST /transactions` with `Authorization: Bearer <private key>`.
+  - Body: `amount_in_cents`, `currency`, `customer_email`, `reference`, `signature`, `acceptance_token`, `accept_personal_auth`, and `payment_method: { type: 'CARD', token, installments }`.
+  - Answer: `201`, with `data.id` and `data.status` (always `PENDING` on create).
+- **Signature:** lowercase hex SHA-256 of `reference + amountInCents + currency + integritySecret`. Expiration is optional and not used.
+- **Read:** `GET /transactions/{id}` with `Authorization: Bearer <private key>`. It returns `data.status`. Without auth, or with the public key, it answers 404.
+- **Statuses:** `PENDING`, `APPROVED`, `DECLINED`, `VOIDED` (cards only), `ERROR`.
+- **Errors:** `{ error: { type, reason | messages } }`. The codes are 401 (wrong key or environment), 404, 422 (validation, duplicate reference) and 400 (bad acceptance token or payment method).
+- **Public key:** the backend calls don't use it. It is still required in `sandbox` mode, so the key set is complete and the live test can use it.
+- **Live test only:**
+  - acceptance tokens come from `GET /merchants/info` with the header `x-merchant-public-key: <public key>`, at `data.presigned_acceptance.acceptance_token` and `data.presigned_personal_data_auth.acceptance_token`;
+  - a card is tokenized with `POST /tokens/cards`, `Authorization: Bearer <public key>`, and the body `{ number, cvc, exp_month, exp_year, card_holder }`, which returns `data.id`;
+  - a token can be used only once;
+  - test cards: `4242 4242 4242 4242` is APPROVED and `4111 1111 1111 1111` is DECLINED, with any future expiry and any CVC.
+- **Tokenization from the test:** the test uses the docs' plain-JSON request. The docs recommend a JWE-encrypted body for browsers, and `frontend-checkout` decides that. A sandbox test card is not real card data.
 
 ### Adapter shape
 
@@ -75,12 +93,11 @@ The charge answer is mapped with the same table, so a charge that answers APPROV
   - `PAYMENT_GATEWAY` defaults to `fake`;
   - an unknown value fails, naming the variable;
   - with `sandbox`, each key is `required`;
-  - the URL must be `https`, on the sandbox host;
+  - the URL must be `https` with a hostname starting with `sandbox.`;
   - the keys must start with the test prefixes.
 - **`app.module.ts`** binds `PAYMENT_GATEWAY` from that config, so the module doesn't read the environment.
 - **Why an explicit variable** (decided with the user): when keys are merely missing, falling back to the fake would hide the problem. An explicit choice fails loudly.
 - **Why check prefixes and the host:** "gateway calls always use the sandbox" is a hard project rule. A startup check makes breaking it impossible, not just unlikely.
-- **The public key** isn't used by the backend calls, as far as the docs say so far. It is still validated, because the live test needs it to tokenize, and so that the configured keys belong to one sandbox account. If the docs show it is unused, task 1.1 drops it from the required list.
 
 ### Live sandbox test
 
