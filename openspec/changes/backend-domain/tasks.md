@@ -2,7 +2,7 @@
 
 ## 1. Backend package
 
-- [ ] 1.1 Add `@types/jest` 30.0.0 and `@types/node` 26.6.11 to the catalog and create `apps/backend` (`@card-checkout/backend`, private, CommonJS, `typecheck` and `test` scripts, `tsconfig.json` extending the base, `jest.config.mjs` extending the root base with ts-jest and port/index files excluded from coverage); verify `pnpm install`, `pnpm typecheck` and `pnpm lint` pass and `pnpm test` runs the package
+- [x] 1.1 Add `@types/jest` 30.0.0 and `@types/node` 26.6.11 to the catalog and create `apps/backend` (`@card-checkout/backend`, private, CommonJS, `typecheck` and `test` scripts, `tsconfig.json` extending the base, `jest.config.mjs` extending the root base with ts-jest and port/index files excluded from coverage); verify `pnpm install`, `pnpm typecheck` and `pnpm lint` pass and `pnpm test` runs the package
 
 ## 2. Shared kernel
 
