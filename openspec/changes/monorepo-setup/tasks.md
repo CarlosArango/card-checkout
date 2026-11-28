@@ -27,7 +27,7 @@
 
 ## 6. CI
 
-- [ ] 6.1 Add `.github/workflows/ci.yml` (PRs and pushes to `main`, `contents: read`, concurrency cancel, pnpm + Node from `.nvmrc`, frozen-lockfile install, `format:check`, `lint`, `typecheck`, `test`); verify the run on the PR is green
+- [x] 6.1 Add `.github/workflows/ci.yml` (PRs and pushes to `main`, `contents: read`, concurrency cancel, pnpm + Node from `.nvmrc`, frozen-lockfile install, `format:check`, `lint`, `typecheck`, `test`); verify the run on the PR is green
 - [x] 6.2 Document local setup and the root scripts in `README.md` (prerequisites, `pnpm install`, `docker compose up -d`, check commands); verify each documented command runs as written
 
 ## Workflow follow-up
