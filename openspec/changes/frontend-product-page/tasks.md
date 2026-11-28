@@ -8,8 +8,8 @@
 
 ## 2. App shell
 
-- [ ] 2.1 Write `toUiError` with a test per row of the mapping table in the design. Verify: the tests pass.
-- [ ] 2.2 Write `baseApi`, `makeStore` and the routes with `AppLayout` and `NotFoundPage`; render them from `main.tsx`; add `renderApp`; delete the design system preview and the old `App`. Tests: an unknown route shows the not-found message with a link to `/`, the logo links to `/`, and an axe check on the not-found page. Verify: the tests pass, and no file imports `preview`.
+- [x] 2.1 Write `toUiError` with a test per row of the mapping table in the design. Verify: the tests pass.
+- [x] 2.2 Write `baseApi`, `makeStore` and the routes with `AppLayout` and `NotFoundPage`; render them from `main.tsx`; add `renderApp`; delete the design system preview and the old `App`. Tests: an unknown route shows the not-found message with a link to `/`, the logo links to `/`, and an axe check on the not-found page. Verify: the tests pass, and no file imports `preview`.
 
 ## 3. Domain and design system
 

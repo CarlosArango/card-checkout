@@ -12,6 +12,20 @@ const variants = {
   ),
 } as const;
 
+/** Button classes, for links that look like buttons. */
+export function buttonStyles(
+  variant: keyof typeof variants = 'primary',
+  fullWidth = false,
+): string {
+  return cx(
+    'relative inline-flex min-h-13 items-center justify-center rounded-full px-6.5 text-base font-bold no-underline',
+    focusRing,
+    pressable,
+    variants[variant],
+    fullWidth && 'w-full',
+  );
+}
+
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
   variant?: keyof typeof variants;
   loading?: boolean;
@@ -52,12 +66,9 @@ export function Button({
       aria-describedby={cx(describedBy, showReason && reasonId) || undefined}
       onClick={handleClick}
       className={cx(
-        'relative inline-flex min-h-13 items-center justify-center rounded-full px-6.5 text-base font-bold disabled:cursor-not-allowed',
-        focusRing,
-        pressable,
-        variants[variant],
+        buttonStyles(variant, fullWidth),
+        'disabled:cursor-not-allowed',
         loading && 'cursor-progress',
-        fullWidth && 'w-full',
         className,
       )}
       {...props}
