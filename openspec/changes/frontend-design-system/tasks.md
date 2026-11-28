@@ -11,7 +11,7 @@
 ## 2. Tokens
 
 - [x] 2.1 Write `src/design-system/tokens/tokens.css` with the semantic `@theme` tokens, including `line-strong`, the focus ring, the radii and the soft shadow
-- [ ] 2.2 Write the contrast test over the declared pairs and the no-hex-outside-tokens test
+- [x] 2.2 Write the contrast test over the declared pairs and the no-hex-outside-tokens test
 
 ## 3. Domain and hooks
 
