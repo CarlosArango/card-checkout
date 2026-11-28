@@ -107,6 +107,13 @@ export class CreateTransactionDto implements CreateTransactionRequest {
   @Text(512)
   acceptanceToken!: string;
 
+  @ApiProperty({
+    example: 'auth_test_example',
+    description: 'Gateway personal-data authorization token',
+  })
+  @Text(512)
+  personalDataAuthToken!: string;
+
   @ApiProperty({ example: 1, minimum: 1, maximum: 36 })
   @IsInt()
   @Min(1)

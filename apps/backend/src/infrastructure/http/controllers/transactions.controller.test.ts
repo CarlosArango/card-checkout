@@ -27,6 +27,7 @@ const aRequest = (overrides: Partial<CreateTransactionRequest> = {}): CreateTran
   },
   card: { token, brand: 'VISA', last4: '4242' },
   acceptanceToken: 'acc_test_example',
+  personalDataAuthToken: 'auth_test_example',
   installments: 1,
   ...overrides,
 });
@@ -164,6 +165,7 @@ describe('transaction routes', () => {
       ['no delivery', { ...aRequest(), delivery: undefined }],
       ['an empty city', aRequest({ delivery: { ...aRequest().delivery, city: '' } })],
       ['an empty card token', aRequest({ card: { ...aRequest().card, token: '' } })],
+      ['no personal-data authorization token', { ...aRequest(), personalDataAuthToken: undefined }],
       ['a non-string email', { ...aRequest(), customer: { ...aRequest().customer, email: 42 } }],
     ])('answers 400 for %s without echoing the token', async (_, body) => {
       const res = await post(body).expect(400);
@@ -205,24 +207,41 @@ describe('transaction routes', () => {
   });
 });
 
-describe('transaction routes with the placeholder gateway', () => {
+describe('transaction routes with the fake gateway', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
     app = await startTestApp();
-    await resetData(dataSourceOf(app));
   });
+
+  beforeEach(() => resetData(dataSourceOf(app)));
 
   afterAll(() => app.close());
 
-  it('records the purchase as ERROR and releases the stock', async () => {
-    const res = await http(app)
-      .post('/api/v1/transactions')
-      .set('Idempotency-Key', randomUUID())
-      .send(aRequest())
-      .expect(201);
+  const purchaseWith = async (last4: string): Promise<TransactionResponse> =>
+    (
+      await http(app)
+        .post('/api/v1/transactions')
+        .set('Idempotency-Key', randomUUID())
+        .send(aRequest({ card: { token: `tok_fake_${last4}_x1`, brand: 'VISA', last4 } }))
+        .expect(201)
+    ).body as TransactionResponse;
 
-    expect(res.body).toMatchObject({ status: 'ERROR' });
+  const statusOf = async (id: string): Promise<TransactionResponse> =>
+    (await http(app).get(`/api/v1/transactions/${id}`).expect(200)).body as TransactionResponse;
+
+  it('answers PENDING, then APPROVED on the first status read, keeping the stock sold', async () => {
+    const purchase = await purchaseWith('4242');
+
+    expect(purchase.status).toBe('PENDING');
+    expect(await statusOf(purchase.id)).toMatchObject({ status: 'APPROVED' });
+    expect(await stockOf(dataSourceOf(app))).toBe(product.stock - 1);
+  });
+
+  it('ends a declined card as DECLINED and releases the stock', async () => {
+    const purchase = await purchaseWith('1111');
+
+    expect(await statusOf(purchase.id)).toMatchObject({ status: 'DECLINED' });
     expect(await stockOf(dataSourceOf(app))).toBe(product.stock);
   });
 });

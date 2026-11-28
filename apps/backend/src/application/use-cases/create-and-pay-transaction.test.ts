@@ -33,6 +33,7 @@ const input: CreateAndPayInput = {
   },
   card: { token: 'tok_secret', brand: 'VISA', last4: '4242' },
   acceptanceToken: 'acc_1',
+  personalDataAuthToken: 'auth_1',
   installments: 1,
 };
 
@@ -136,7 +137,7 @@ describe('CreateAndPayTransaction', () => {
     await expect(useCase.execute(input)).rejects.toThrow('key-1');
   });
 
-  it('charges the gateway once with the reference, total and payment details', async () => {
+  it('charges the gateway once with the reference, total, payment details and both acceptance tokens', async () => {
     const { useCase, gateway } = setup();
     await useCase.execute(input);
     expect(gateway.charge).toHaveBeenCalledTimes(1);
@@ -147,6 +148,7 @@ describe('CreateAndPayTransaction', () => {
       customerEmail: 'ana@example.com',
       cardToken: 'tok_secret',
       acceptanceToken: 'acc_1',
+      personalDataAuthToken: 'auth_1',
       installments: 1,
     });
   });

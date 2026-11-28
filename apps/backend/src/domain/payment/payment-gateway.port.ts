@@ -9,6 +9,7 @@ export type ChargeRequest = {
   readonly customerEmail: string;
   readonly cardToken: string;
   readonly acceptanceToken: string;
+  readonly personalDataAuthToken: string;
   readonly installments: number;
 };
 

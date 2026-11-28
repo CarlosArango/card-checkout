@@ -24,6 +24,7 @@ export type CreateAndPayInput = {
   readonly delivery: DeliveryAddress;
   readonly card: { readonly token: string; readonly brand: string; readonly last4: string };
   readonly acceptanceToken: string;
+  readonly personalDataAuthToken: string;
   readonly installments: number;
 };
 
@@ -72,6 +73,7 @@ export class CreateAndPayTransaction {
       customerEmail: input.customer.email,
       cardToken: input.card.token,
       acceptanceToken: input.acceptanceToken,
+      personalDataAuthToken: input.personalDataAuthToken,
       installments: input.installments,
     });
     const outcome: GatewayOutcome = charge.ok ? charge.value : { status: 'ERROR' };
