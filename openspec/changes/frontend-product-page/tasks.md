@@ -27,7 +27,7 @@
 
 ## 5. Product page
 
-- [ ] 5.1 Inject `getProduct` and build `ProductPage`:
+- [x] 5.1 Inject `getProduct` and build `ProductPage`:
   - the heading, description, price, stock badge and delivery fee;
   - the "fees shown before paying" line;
   - the phone bottom bar and the wide two-column classes;
@@ -35,8 +35,8 @@
 
   Tests: product details, phone and wide layout classes, a fresh request on reopening, and axe. Verify: the tests pass.
 
-- [ ] 5.2 Add the product loading skeleton, "This product isn't available" for 404 and 400 with a link to `/`, the error with Retry for network and server failures, and the sold-out disabled button with its reason. Verify: one test per scenario passes.
-- [ ] 5.3 Add the `checkout` child route with the placeholder `CheckoutPage` modal. Tests: Pay with card opens the "Card and delivery" dialog at `/products/<id>/checkout`, closing returns to `/products/<id>` with focus on the button, opening the checkout URL directly shows the dialog over the product, and axe on the open dialog. Verify: the tests pass.
+- [x] 5.2 Add the product loading skeleton, "This product isn't available" for 404 and 400 with a link to `/`, the error with Retry for network and server failures, and the sold-out disabled button with its reason. Verify: one test per scenario passes.
+- [x] 5.3 Add the `checkout` child route with the placeholder `CheckoutPage` modal. Tests: Pay with card opens the "Card and delivery" dialog at `/products/<id>/checkout`, closing returns to `/products/<id>` with focus on the button, opening the checkout URL directly shows the dialog over the product, and axe on the open dialog. Verify: the tests pass.
 
 ## 6. Docs and checks
 
