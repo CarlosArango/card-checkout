@@ -17,8 +17,8 @@
 
 ## 4. Tests and coverage gate
 
-- [ ] 4.1 Add `jest.config.base.mjs` (coverage on, `text-summary` + `lcov`, 80% global threshold for all four metrics) and root `test` script (`pnpm -r --if-present test`); verify `pnpm test` exits 0 with no test packages
-- [ ] 4.2 Verify the gate with a temporary package that extends the base: a fully covered test passes, an uncovered branch fails with the metric named, a failing test fails; delete the package and confirm `git status` shows no trace
+- [x] 4.1 Add `jest.config.base.mjs` (coverage on, `text-summary` + `lcov`, 80% global threshold for all four metrics) and root `test` script (`pnpm -r --if-present test`); verify `pnpm test` exits 0 with no test packages
+- [x] 4.2 Verify the gate with a temporary package that extends the base: a fully covered test passes, an uncovered branch fails with the metric named, a failing test fails; delete the package and confirm `git status` shows no trace
 
 ## 5. Local environment
 
