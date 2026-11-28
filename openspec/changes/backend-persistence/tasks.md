@@ -2,9 +2,9 @@
 
 ## 1. Dependencies and data source
 
-- [ ] 1.1 Add `typeorm` 1.1.3, `pg` 8.23.1 and `@types/pg` 8.23.1 to the catalog and `apps/backend`; verify `pnpm install` succeeds and `pnpm typecheck` passes
-- [ ] 1.2 Add `createDataSource({ url, poolSize })` and a Jest `globalSetup` that creates the test database if missing (failing with a message naming the unreachable URL); verify with a smoke test that initializes the data source and runs `manager.query('SELECT 1')`, and that `runMigrations()` exists on the installed `DataSource`
-- [ ] 1.3 Switch the backend test script to `jest --runInBand` and verify `pnpm test` runs unit and database tests together
+- [x] 1.1 Add `typeorm` 1.1.3, `pg` 8.23.1 and `@types/pg` 8.23.1 to the catalog and `apps/backend`; verify `pnpm install` succeeds and `pnpm typecheck` passes
+- [x] 1.2 Add `createDataSource({ url, poolSize })` and a Jest `globalSetup` that creates the test database if missing (failing with a message naming the unreachable URL); verify with a smoke test that initializes the data source and runs `manager.query('SELECT 1')`, and that `runMigrations()` exists on the installed `DataSource`
+- [x] 1.3 Switch the backend test script to `jest --runInBand` and verify `pnpm test` runs unit and database tests together
 
 ## 2. Migrations and seed
 
