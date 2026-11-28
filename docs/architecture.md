@@ -11,11 +11,13 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 **5-step flow:** Product → Card/Delivery → Summary → Final status → Product (with updated stock).
 
 **On "Pay":**
+
 1. Create the transaction as PENDING in our API and get its number.
 2. Charge through the gateway API.
 3. With the result: update the transaction, assign the delivery and update stock.
 
 **Mandatory:**
+
 - React frontend with **Redux** (Flux architecture); transaction data stored safely in state or localStorage.
 - Mobile first; minimum reference iPhone SE 2020 (375×667 CSS px).
 - Progress survives a page refresh.
@@ -30,6 +32,7 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 **Bonus:** OWASP, HTTPS and security headers · responsive and cross-browser · CSS · clean code · **hexagonal (ports & adapters)** · **Railway Oriented Programming (ROP)**.
 
 **Repo constraints:**
+
 - Public GitHub repository.
 - **No gateway company name** anywhere: code, names, README, commits.
 - **Progressive commits**, with feature branches and PRs.
@@ -39,18 +42,18 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 
 ## 2. Stack (versions checked on npm, 2026-11-28)
 
-| Layer | Choice |
-|---|---|
-| Monorepo | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx |
-| Language | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6` |
-| Runtime | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x` |
-| Frontend | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3 |
-| Backend | NestJS 12.6.x (`core`, `common`, `platform-express`, `testing`), `@nestjs/config` 12.1.1, `@nestjs/swagger` 12.1.3, `@nestjs/throttler` 6.8.0, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0, `@codegenie/serverless-express` 5.0.0 |
-| Data | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1 |
-| Infrastructure | AWS CDK: `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0 |
-| Tests | Jest 30.5.2, ts-jest 29.4.15, jest-environment-jsdom 30.5.2, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, @testing-library/user-event 14.6.13, jest-axe 11.0.0, supertest 7.3.2 |
-| Quality | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1 |
-| Specs | OpenSpec 2.2.0 (`@fission-ai/openspec`) |
+| Layer          | Choice                                                                                                                                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo       | **pnpm 12.23.0** workspaces + version catalog; no Turborepo or Nx                                                                                                                                                                                   |
+| Language       | **TypeScript 6.0.3**. Not 7.x: `ts-jest` requires `<7`, `typescript-eslint` requires `<6.1`, `@nestjs/swagger` requires `^5.5 \|\| ^6`                                                                                                              |
+| Runtime        | Node.js 26 LTS (26.13.x); Lambda `nodejs26.x`. Confirm GA status in the AWS Lambda runtimes docs before deploying; fallback `nodejs24.x`                                                                                                            |
+| Frontend       | React 19.3.1, Vite 8.4.0, `@vitejs/plugin-react` 6.3.0, Tailwind 4.3.5 (`@tailwindcss/vite`), Redux Toolkit 2.15.0 (incl. RTK Query), react-redux 9.3.1, React Router 8.5.3                                                                         |
+| Backend        | NestJS 12.6.x (`core`, `common`, `platform-express`, `testing`), `@nestjs/config` 12.1.1, `@nestjs/swagger` 12.1.3, `@nestjs/throttler` 6.8.0, class-validator 0.15.1, class-transformer 0.5.1, helmet 8.3.0, `@codegenie/serverless-express` 5.0.0 |
+| Data           | PostgreSQL on RDS (`db.t4g.micro`) + TypeORM 1.1.3 + pg 8.23.1                                                                                                                                                                                      |
+| Infrastructure | AWS CDK: `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0                                                                                                                                                                                                  |
+| Tests          | Jest 30.5.2, ts-jest 29.4.15, jest-environment-jsdom 30.5.2, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, @testing-library/user-event 14.6.13, jest-axe 11.0.0, supertest 7.3.2                     |
+| Quality        | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1                                                                                                                                                                                           |
+| Specs          | OpenSpec 2.2.0 (`@fission-ai/openspec`)                                                                                                                                                                                                             |
 
 **Deliberately left out (YAGNI):** TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, webhooks, scheduled jobs.
 
@@ -107,11 +110,13 @@ src/
 ```
 
 **Rules:**
+
 - A page never imports from another page; shared code moves up to `design-system` or `state`.
 - `design-system` does not know Redux.
 - Endpoints are declared per page with `injectEndpoints`.
 
 ### State
+
 - **RTK Query** owns server state: cache, polling and tag invalidation.
   - `getProduct` → `providesTags: Product`.
   - `createTransaction` → `invalidatesTags: Product`, so step 5 shows updated stock automatically.
@@ -121,25 +126,31 @@ src/
 - Redux devtools are disabled in production.
 
 ### Routes
-| Route | Screen |
-|---|---|
-| `/` | Product (steps 1 and 5) |
-| `/checkout` | Card and delivery modal over the product (step 2), via `<Outlet>` |
-| `/checkout/summary` | Summary backdrop (step 3) |
-| `/transactions/:id` | Final status (step 4) |
+
+| Route               | Screen                                                            |
+| ------------------- | ----------------------------------------------------------------- |
+| `/`                 | Product (steps 1 and 5)                                           |
+| `/checkout`         | Card and delivery modal over the product (step 2), via `<Outlet>` |
+| `/checkout/summary` | Summary backdrop (step 3)                                         |
+| `/transactions/:id` | Final status (step 4)                                             |
 
 A guard redirects when the previous step's data is missing.
 
 ### Status polling (step 4)
+
 ```ts
 const [interval, setInterval] = useState(2000);
 const { data } = useGetTransactionQuery(id, { pollingInterval: interval });
-useEffect(() => { if (data && data.status !== 'PENDING') setInterval(0); }, [data]);
+useEffect(() => {
+  if (data && data.status !== 'PENDING') setInterval(0);
+}, [data]);
 ```
+
 - After a refresh, `transactionId` comes from the slice and polling resumes on its own.
 - After ~30 s a non-blocking delay message is shown.
 
 ### UI quality
+
 - **Server states** as a discriminated union (`idle | loading | succeeded | failed`). `UiError` distinguishes `network | validation | conflict | server | gateway`.
 - **Loading:** skeletons with the content's dimensions; spinner delayed ~300 ms; loading button with `aria-busy` and disabled (prevents double submit).
 - **Interaction:** `hover` only on pointer devices; `focus-visible` always visible with a 2 px ring; `active` with `scale(.98)`; `disabled` always with a visible reason; field validation on `blur`, then on `change` after the first error.
@@ -171,25 +182,26 @@ src/
 - **Unit tests:** Jest mocks on the ports; no in-memory adapters.
 - **Errors to HTTP:**
 
-| Error | Status |
-|---|---|
-| `ProductNotFound`, `TransactionNotFound` | 404 |
-| `InsufficientStock`, `InvalidStatusTransition` | 409 |
-| Validation (pipe with `whitelist` + `forbidNonWhitelisted`) | 400 |
-| `GatewayError` | 502 |
+| Error                                                       | Status |
+| ----------------------------------------------------------- | ------ |
+| `ProductNotFound`, `TransactionNotFound`                    | 404    |
+| `InsufficientStock`, `InvalidStatusTransition`              | 409    |
+| Validation (pipe with `whitelist` + `forbidNonWhitelisted`) | 400    |
+| `GatewayError`                                              | 502    |
 
 ### API (`/api/v1`), documented with public Swagger
 
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/products` | list with stock |
-| GET | `/products/:id` | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying |
-| POST | `/transactions` | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, cardToken, acceptanceToken, installments }` |
-| GET | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status) |
-| GET | `/customers/:id` | |
-| GET | `/deliveries/:id` | |
+| Method | Path                | Notes                                                                                                                      |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/products`         | list with stock                                                                                                            |
+| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                       |
+| POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, cardToken, acceptanceToken, installments }` |
+| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                 |
+| GET    | `/customers/:id`    |                                                                                                                            |
+| GET    | `/deliveries/:id`   |                                                                                                                            |
 
 **`POST /transactions`, one step that creates and charges (KISS):**
+
 1. Upsert the customer by email and create the delivery as PENDING.
 2. PENDING transaction + **stock reservation** (`UPDATE … SET stock = stock - :q WHERE id = :id AND stock >= :q`), all inside one SQL transaction.
 3. Charge the gateway with the private key and the integrity signature.
@@ -203,17 +215,18 @@ src/
 
 ### Data model (PostgreSQL)
 
-| Table | Columns | Constraints |
-|---|---|---|
-| `products` | id, name, description, price_in_cents, stock, image_url | `CHECK (stock >= 0)` |
-| `customers` | id, email, full_name, phone | `UNIQUE (email)` |
+| Table          | Columns                                                                                                                                                                                                                      | Constraints                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `products`     | id, name, description, price_in_cents, stock, image_url                                                                                                                                                                      | `CHECK (stock >= 0)`                                                                                                              |
+| `customers`    | id, email, full_name, phone                                                                                                                                                                                                  | `UNIQUE (email)`                                                                                                                  |
 | `transactions` | id, reference, idempotency_key, product_id, customer_id, quantity, amount_in_cents, base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status, gateway_transaction_id, card_brand, card_last4, created_at, updated_at | `UNIQUE (reference)`, `UNIQUE (idempotency_key)`, FKs to products and customers, `status IN (PENDING, APPROVED, DECLINED, ERROR)` |
-| `deliveries` | id, transaction_id, customer_id, recipient_name, phone, address, city, region, postal_code, status | FKs; `status IN (PENDING, ASSIGNED, CANCELLED)` |
+| `deliveries`   | id, transaction_id, customer_id, recipient_name, phone, address, city, region, postal_code, status                                                                                                                           | FKs; `status IN (PENDING, ASSIGNED, CANCELLED)`                                                                                   |
 
 - Money is always **integer cents, COP**.
 - TypeORM migrations and a seed of test products.
 
 ### Gateway integration (sandbox)
+
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
 1. **Frontend:** gets the terms-acceptance token from the merchant's public endpoint (public key) and shows the terms link.
@@ -269,12 +282,14 @@ Browser ──► CloudFront ──► S3 (frontend)
 ## 7. Principles
 
 **YAGNI, DRY, KISS:**
+
 - Nothing "just in case": if the requirements or a real case don't demand it, it stays out.
 - Abstract on the third repetition.
 - Every dependency justifies its weight.
 - Between two correct solutions, pick the one you can explain in one sentence.
 
 **Single source of truth:**
+
 - fees and total → backend;
 - state transitions → `Transaction` entity;
 - gateway sync → `SyncTransactionStatus`;
@@ -293,19 +308,19 @@ Browser ──► CloudFront ──► S3 (frontend)
 
 **Visual direction: "Mercado Fino"**, a neighborhood store with a premium finish.
 
-| Token | Value |
-|---|---|
-| Background | `#FFFFFF` |
-| Ink | `#14110F` |
-| Primary (guava) | `#A8231F` (white text) |
-| Accent (mango) | `#F2B33D`, only as a detail on ink, never as a large background |
-| Secondary text | `#5F5853` |
-| Line | `#EBE7E3` |
-| Success / Error | `#1D6B45` / `#8F1C1C` |
-| Typography | Archivo (Google Fonts); headings `font-stretch: 125%` at 700; body 400 at 16 px; large price at weight 300 |
-| Radius | 4 px |
-| Borders | 1 px |
-| Signature | flat offset shadow `3px 3px 0` in ink, only on the primary action; stock tag tilted (−3°) black with mango text; full-bleed product photo on a dark background |
+| Token           | Value                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Background      | `#FFFFFF`                                                                                                                                                      |
+| Ink             | `#14110F`                                                                                                                                                      |
+| Primary (guava) | `#A8231F` (white text)                                                                                                                                         |
+| Accent (mango)  | `#F2B33D`, only as a detail on ink, never as a large background                                                                                                |
+| Secondary text  | `#5F5853`                                                                                                                                                      |
+| Line            | `#EBE7E3`                                                                                                                                                      |
+| Success / Error | `#1D6B45` / `#8F1C1C`                                                                                                                                          |
+| Typography      | Archivo (Google Fonts); headings `font-stretch: 125%` at 700; body 400 at 16 px; large price at weight 300                                                     |
+| Radius          | 4 px                                                                                                                                                           |
+| Borders         | 1 px                                                                                                                                                           |
+| Signature       | flat offset shadow `3px 3px 0` in ink, only on the primary action; stock tag tilted (−3°) black with mango text; full-bleed product photo on a dark background |
 
 **Pending:** formal design system (tokens + components + states) and AA contrast check of every pair.
 
