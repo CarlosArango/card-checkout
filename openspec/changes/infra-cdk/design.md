@@ -65,23 +65,29 @@
 
 ### Lambda packaging
 
-- **Bundling:** `NodejsFunction` with esbuild, `nodejs26.x`, ARM64, 512 MB and a 15 s timeout, with entries `apps/backend/src/lambda.ts` and `apps/backend/src/migrate-lambda.ts`.
-- **Externals:** `@aws-sdk/*` comes from the runtime. Nest's optional peers that esbuild can't resolve (for example `@nestjs/microservices` and `@nestjs/websockets`) are listed as externals, because Nest only `require`s them when they are used.
-- **Esbuild version:** pinned in the catalog. `NodejsFunction` uses the local esbuild, so synthesis needs no Docker.
-- **Risk, Nest 12 being ESM-only:** esbuild bundles ESM into a CommonJS output. If that fails, the fallback is `format: esm` with a `.mjs` entry; `migrate-lambda` runs the same check. Task 2.1 proves the bundle boots before any AWS work.
+Proven locally in task 2.3: both bundles boot, and the API answers products, a 404 and the docs through an HTTP API v2 event.
+
+- **Runtime:** `nodejs24.x`, ARM64, 512 MB and a 15 s timeout. Node.js 26 is still a public preview on Lambda, and the architecture names 24 as the fallback.
+- **Bundle from `tsc` output, not from sources:** esbuild can't emit decorator metadata, and Nest's dependency injection needs it. So the backend is built first (`pnpm --filter @card-checkout/backend build`), and the bundling entries are `apps/backend/dist/lambda.js` and `dist/migrate-lambda.js`.
+- **esbuild options:** `NodejsFunction` with the local esbuild (no Docker), CommonJS output. Nest 12 is ESM-only, and one of its packages calls `createRequire(import.meta.url)`, so `import.meta.url` is defined from `__filename` through a banner.
+- **Externals:**
+  - `@aws-sdk/*`, provided by the runtime;
+  - Nest's optional peers that the app never loads: `@nestjs/microservices`, `@nestjs/websockets/*`, `@fastify/static`;
+  - `swagger-ui-dist`, which Swagger needs as files on disk. An after-bundling hook copies it next to the bundle.
 
 ### App reuse and configuration on AWS
 
 - **`lambda.ts`:**
-  1. on the first invocation, `loadAwsEnv()` reads the SSM parameters and the RDS secret named in the environment, then sets `DATABASE_URL` (with `sslmode=require`) and the `PAYMENT_*` variables in `process.env`;
+  1. on the first invocation, `loadAwsEnv()` reads the SSM parameters and the RDS secret named in the environment, then fills `DATABASE_URL` (with `sslmode=no-verify`: encrypted, but the RDS CA isn't in Node's trust store) and the `PAYMENT_*` variables;
   2. then it calls `loadConfig` and `createApp`, and wraps Express with `@codegenie/serverless-express`;
   3. later invocations reuse the same promise.
-- **Pool size:** `createDataSource` already takes `poolSize`. Lambda uses 1.
+- **Pool size:** a new optional `DATABASE_POOL_SIZE` (default 5). Lambda sets 1.
 - **`loadAwsEnv`** is a small function that takes the SDK clients as parameters, so it is unit-tested without AWS.
-- **SSM parameters**, created by hand once and documented in the README:
+- **SSM parameters**, created by hand once and documented in the README, read with one `GetParametersByPath` on `PAYMENT_PARAMETERS_PATH=/card-checkout/payment`:
   - `/card-checkout/payment/public-key`;
   - `/card-checkout/payment/private-key`;
   - `/card-checkout/payment/integrity-secret`.
+- **Database secret:** its ARN arrives in `DATABASE_SECRET_ARN`.
 - **Until the real adapter lands:** the stack sets `PAYMENT_GATEWAY=fake`, and the parameters are optional. This change reads them only if they exist, so the gateway change can use them later without touching the infra.
 - **Fees:** `BASE_FEE_IN_CENTS` and `DELIVERY_FEE_IN_CENTS` are plain environment values, since they are not secrets.
 

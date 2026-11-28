@@ -51,7 +51,11 @@ export class AppModule implements OnApplicationShutdown {
         { provide: CONFIG, useValue: config },
         {
           provide: DATA_SOURCE,
-          useFactory: () => createDataSource({ url: config.databaseUrl, poolSize: 5 }).initialize(),
+          useFactory: () =>
+            createDataSource({
+              url: config.databaseUrl,
+              poolSize: config.databasePoolSize,
+            }).initialize(),
         },
         {
           provide: PRODUCTS,

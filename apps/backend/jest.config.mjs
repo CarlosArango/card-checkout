@@ -15,5 +15,7 @@ export default {
     '!src/test/**',
     '!src/main.ts',
     '!src/migrate.ts',
+    '!src/lambda.ts',
+    '!src/migrate-lambda.ts',
   ],
 };

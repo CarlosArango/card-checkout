@@ -11,6 +11,7 @@ import { fees } from './fakes';
 
 export const testConfig: AppConfig = {
   databaseUrl: testDatabaseUrl,
+  databasePoolSize: 5,
   fees,
   corsOrigin: 'http://localhost:5173',
   port: 0,

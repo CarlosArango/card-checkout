@@ -14,6 +14,9 @@
     "test:sandbox": "PAYMENT_SANDBOX_TESTS=1 node --env-file-if-exists=../../.env --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --runInBand --coverage=false sandbox.gateway.sandbox"
   },
   "dependencies": {
+    "@aws-sdk/client-secrets-manager": "catalog:",
+    "@aws-sdk/client-ssm": "catalog:",
+    "@codegenie/serverless-express": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
@@ -29,6 +32,7 @@
   "devDependencies": {
     "@card-checkout/contracts": "workspace:*",
     "@nestjs/testing": "catalog:",
+    "@types/aws-lambda": "catalog:",
     "@types/express": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",

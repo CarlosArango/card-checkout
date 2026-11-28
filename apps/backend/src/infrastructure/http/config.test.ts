@@ -9,8 +9,9 @@ const valid = {
 
 describe('loadConfig', () => {
   it('reads a valid environment', () => {
-    expect(loadConfig({ ...valid, PORT: '4000' })).toEqual({
+    expect(loadConfig({ ...valid, PORT: '4000', DATABASE_POOL_SIZE: '1' })).toEqual({
       databaseUrl: valid.DATABASE_URL,
+      databasePoolSize: 1,
       fees: { baseFeeInCents: 250000, deliveryFeeInCents: 800000 },
       corsOrigin: 'http://localhost:5173',
       port: 4000,
@@ -22,8 +23,9 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...valid, CORS_ORIGIN: origin }).corsOrigin).toBeUndefined();
   });
 
-  it('defaults the port to 3000', () => {
+  it('defaults the port to 3000 and the pool to 5 connections', () => {
     expect(loadConfig(valid).port).toBe(3000);
+    expect(loadConfig(valid).databasePoolSize).toBe(5);
   });
 
   it.each(['DATABASE_URL', 'BASE_FEE_IN_CENTS', 'DELIVERY_FEE_IN_CENTS'])(

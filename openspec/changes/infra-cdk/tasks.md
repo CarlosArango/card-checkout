@@ -9,8 +9,8 @@ Start after PR #8 (`frontend-product-page`) is merged, and rebase `feat/infra-cd
 ## 2. Backend on Lambda
 
 - [x] 2.1 Make `CORS_ORIGIN` optional in `loadConfig` and call `enableCors` only when it is set; update `.env.example`. Tests: the http-api scenarios "No origin configured" and "Invalid CORS origin", and the existing CORS tests still pass. Verify: backend tests pass.
-- [ ] 2.2 Write `loadAwsEnv(env, { ssm, secrets })`: it reads the RDS secret and the optional SSM parameters named in the environment, and returns the environment with `DATABASE_URL` (`sslmode=require`) and the `PAYMENT_*` values set. Tests with stubbed clients: secret to URL, parameters present, parameters missing, and a secret read failure. Verify: the tests pass.
-- [ ] 2.3 Add `@codegenie/serverless-express` and write `src/lambda.ts` (creates the app once with pool size 1 and reuses it) and `src/migrate-lambda.ts` (runs the migrations and throws on failure). Tests: the "Warm invocation" and "Migration failure" scenarios. Then bundle both entries with esbuild as the stack will, and boot the API bundle locally against the dev database with a fake Lambda event. Verify: the tests pass, and the bundle answers `GET /api/v1/products`.
+- [x] 2.2 Write `loadAwsEnv(env, { ssm, secrets })`: it reads the RDS secret and the optional SSM parameters named in the environment, and returns the environment with `DATABASE_URL` (`sslmode=no-verify`) and the `PAYMENT_*` values set. Tests with stubbed clients: secret to URL, parameters present, parameters missing, and a secret read failure. Verify: the tests pass.
+- [x] 2.3 Add `@codegenie/serverless-express` and write `src/lambda.ts` (creates the app once with pool size 1 and reuses it) and `src/migrate-lambda.ts` (runs the migrations and throws on failure). Tests: the "Warm invocation" and "Migration failure" scenarios. Then bundle both entries with esbuild as the stack will, and boot the API bundle locally against the dev database with a fake Lambda event. Verify: the tests pass, and the bundle answers `GET /api/v1/products`.
 
 ## 3. Stack
 
