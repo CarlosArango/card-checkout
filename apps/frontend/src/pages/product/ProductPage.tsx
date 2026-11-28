@@ -57,7 +57,7 @@ function ProductDetails({ product }: { product: ProductDetailResponse }) {
   return (
     <article className={layout}>
       <div className="relative">
-        <ProductImage src={product.imageUrl} alt={product.name} priority />
+        <ProductImage src={product.imageUrl} alt={product.name} priority tone="surface" />
         <StockBadge stock={product.stock} className="absolute bottom-4 left-4" />
       </div>
 

@@ -41,7 +41,7 @@
 ## 6. Docs and checks
 
 - [x] 6.1 Update `docs/architecture.md`: the routes table, the pages layout (`catalog`, `product`, `checkout`, `not-found`), the `not-found` `UiError` kind, and the build-time API URL. Update the README so running the frontend mentions the API and `VITE_API_URL`. Verify: the docs match the code.
-- [ ] 6.2 Run the frontend against the local API and check the store, a product, a sold-out product (stock set to 0 in the dev database), an unknown id, the checkout modal and the API-down error at 375 px and 1024 px. Verify: screenshots of each state.
+- [x] 6.2 Run the frontend against the local API and check the store, a product, a sold-out product (stock set to 0 in the dev database), an unknown id, the checkout modal and the API-down error at 375 px and 1024 px. Verify: screenshots of each state.
 - [ ] 6.3 Run format check, lint, typecheck, tests with coverage over 80% in both packages, and the frontend build. Verify: all pass.
 
 ## Workflow follow-up

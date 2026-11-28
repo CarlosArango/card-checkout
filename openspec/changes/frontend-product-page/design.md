@@ -112,10 +112,10 @@ Page tests drive the whole app this way instead of rendering pages in isolation,
 
 ### ProductImage
 
-ProductImage is a design-system component: product-agnostic, it takes `src`, `alt`, an optional `priority` and a `className`.
+ProductImage is a design-system component: product-agnostic, it takes `src`, `alt`, an optional `priority`, a `tone` (`canvas` by default, `surface` when the image sits on the canvas page, as on the product page) and a `className`.
 
 - **Photo:** an `<img>` with `width` and `height` of 800 and the `aspect-[4/3] w-full rounded-photo object-cover` classes, plus `fetchPriority="high"` or `loading="lazy"`.
-- **Fallback:** on `error`, it swaps to a `role="img"` tile with the same `aria-label`, on a canvas background, holding a decorative bag icon.
+- **Fallback:** on `error`, it swaps to a `role="img"` tile with the same `aria-label`, on the tone's background, holding a decorative bag icon.
 - **Why the frontend serves the images:** the seeded URLs are relative, and real WebP photos can be added to `public/images/products/` later with no code change.
 
 ### Page layout (Tiendita)

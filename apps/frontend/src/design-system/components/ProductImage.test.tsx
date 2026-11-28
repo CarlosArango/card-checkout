@@ -35,4 +35,12 @@ describe('ProductImage', () => {
     rerender(<ProductImage src="/images/products/other.webp" alt="Other" />);
     expect(screen.getByRole('img', { name: 'Other' }).tagName).toBe('IMG');
   });
+
+  it('uses the surface tone when asked, for images placed on the canvas', () => {
+    render(<ProductImage src={src} alt="Canvas weekender bag" tone="surface" />);
+    fireEvent.error(screen.getByRole('img'));
+    const tile = screen.getByRole('img', { name: 'Canvas weekender bag' });
+    expect(tile).toHaveClass('bg-surface');
+    expect(tile).not.toHaveClass('bg-canvas');
+  });
 });

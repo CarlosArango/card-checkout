@@ -2,11 +2,25 @@ import { useState } from 'react';
 import { cx } from '../cx';
 import { BagIcon } from './icons';
 
-type ProductImageProps = { src: string; alt: string; priority?: boolean; className?: string };
+type ProductImageProps = {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  tone?: 'canvas' | 'surface';
+  className?: string;
+};
 
-export function ProductImage({ src, alt, priority = false, className }: ProductImageProps) {
+const tones = { canvas: 'bg-canvas', surface: 'bg-surface' };
+
+export function ProductImage({
+  src,
+  alt,
+  priority = false,
+  tone = 'canvas',
+  className,
+}: ProductImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const shape = cx('aspect-[4/3] w-full rounded-photo bg-canvas', className);
+  const shape = cx('aspect-[4/3] w-full rounded-photo', tones[tone], className);
 
   if (failedSrc === src) {
     return (
