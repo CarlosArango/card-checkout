@@ -19,7 +19,7 @@ Later changes add `apps/backend` (NestJS, CommonJS), `apps/frontend` (Vite, ESM)
 
 ## Decisions
 
-**Workspace and versions.** `pnpm-workspace.yaml` lists `apps/*`, `packages/*`, `infra`, and a `catalog:` with exact versions. Packages declare `"typescript": "catalog:"`. Root `package.json` sets `"packageManager": "pnpm@12.23.0"` and `"engines": { "node": ">=26" }`; `.nvmrc` holds `26`. Corepack resolves pnpm from `packageManager`. *Alternative:* per-package version ranges, rejected because versions drift and the requirements ask for pinned versions.
+**Workspace and versions.** `pnpm-workspace.yaml` lists `apps/*`, `packages/*`, `infra`, and a `catalog:` with exact versions. Packages declare `"typescript": "catalog:"`. Root `package.json` sets `"packageManager": "pnpm@12.23.0"` and `"engines": { "node": ">=26" }`; `.nvmrc` holds `26`. Node 25+ no longer ships Corepack, so pnpm itself enforces the version: any installed pnpm switches to the one in `packageManager` (verified with pnpm 12.23.0 switching to 12.22.0). *Alternative:* per-package version ranges, rejected because versions drift and the requirements ask for pinned versions.
 
 **Shared configs as `.mjs`.** `eslint.config.mjs` and `jest.config.base.mjs` at the root, and each package's `jest.config.mjs` imports the base. The `.mjs` extension makes them ESM whatever the package's `type`, so the CommonJS backend and the ESM frontend share them unchanged. *Alternative:* TypeScript config files, rejected because Jest needs `ts-node` to read them.
 

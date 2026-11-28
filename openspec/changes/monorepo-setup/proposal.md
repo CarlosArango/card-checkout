@@ -33,4 +33,4 @@ None.
 - New root files: `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `.prettierignore`, `jest.config.base.js`, `.nvmrc`, `.env.example`, `docker-compose.yml`, `.github/workflows/ci.yml`.
 - New package: `packages/contracts`.
 - Dev dependencies: TypeScript, ESLint, typescript-eslint, Prettier, Jest, ts-jest.
-- Developers need Node 26 and pnpm 12.23.0 (via Corepack) and Docker for the database.
+- Developers need Node 26 and pnpm (any version; it switches to 12.23.0 from `packageManager`) and Docker for the database.

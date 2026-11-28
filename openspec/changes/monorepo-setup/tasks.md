@@ -2,7 +2,7 @@
 
 ## 1. Toolchain and workspace
 
-- [ ] 1.1 Add `.nvmrc` (`26`) and root `package.json` (`private`, `packageManager: pnpm@12.23.0`, `engines.node >=26`); verify `node -v` reports 26 and `corepack pnpm -v` reports 12.23.0
+- [ ] 1.1 Add `.nvmrc` (`26`) and root `package.json` (`private`, `packageManager: pnpm@12.23.0`, `engines.node >=26`); verify `node -v` reports 26 and `pnpm -v` at the root reports 12.23.0
 - [ ] 1.2 Add `pnpm-workspace.yaml` with `apps/*`, `packages/*`, `infra` and a catalog of exact versions for TypeScript, ESLint, `@eslint/js`, typescript-eslint, `globals`, Prettier, Jest and ts-jest; add them as root dev dependencies via `catalog:`; verify `pnpm install` succeeds and creates `pnpm-lock.yaml`
 - [ ] 1.3 Add `tsconfig.base.json` with the strictness flags from design.md; verify it parses with `pnpm exec tsc -p tsconfig.base.json --showConfig`
 
@@ -28,7 +28,7 @@
 ## 6. CI
 
 - [ ] 6.1 Add `.github/workflows/ci.yml` (PRs and pushes to `main`, `contents: read`, concurrency cancel, pnpm + Node from `.nvmrc`, frozen-lockfile install, `format:check`, `lint`, `typecheck`, `test`); verify the run on the PR is green
-- [ ] 6.2 Document local setup and the root scripts in `README.md` (prerequisites, `corepack enable`, `pnpm install`, `docker compose up -d`, check commands); verify each documented command runs as written
+- [ ] 6.2 Document local setup and the root scripts in `README.md` (prerequisites, `pnpm install`, `docker compose up -d`, check commands); verify each documented command runs as written
 
 ## Workflow follow-up
 

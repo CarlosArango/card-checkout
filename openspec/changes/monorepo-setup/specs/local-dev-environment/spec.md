@@ -10,8 +10,8 @@ Defines how a developer gets from a fresh clone to a working local setup: a pinn
 The repository SHALL declare the exact pnpm version and the supported Node major version, so every developer and CI use the same toolchain.
 
 #### Scenario: Wrong package manager version
-- **WHEN** a developer runs install with a pnpm version other than the declared one through Corepack
-- **THEN** Corepack uses the declared pnpm version
+- **WHEN** a developer runs pnpm at the repo root with a pnpm version other than the declared one
+- **THEN** pnpm switches to the declared version before running the command
 
 #### Scenario: Node version file
 - **WHEN** a developer runs `nvm use` (or an equivalent version manager) at the repo root
