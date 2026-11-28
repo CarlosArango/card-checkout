@@ -31,7 +31,7 @@
 
 ## 6. CI and docs
 
-- [ ] 6.1 Add a `postgres:18-alpine` service and `TEST_DATABASE_URL` to `ci.yml`; verify the CI run on the PR passes with the database tests executed
+- [x] 6.1 Add a `postgres:18-alpine` service and `TEST_DATABASE_URL` to `ci.yml`; verify the CI run on the PR passes with the database tests executed
 - [x] 6.2 Add `TEST_DATABASE_URL` to `.env.example` and update the README (tests need `docker compose up -d`); update `docs/architecture.md` with the `applyResolution` return value; verify the documented commands run as written
 
 ## 7. Gates
