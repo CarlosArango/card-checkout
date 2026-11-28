@@ -13,8 +13,8 @@
 
 - [x] 3.1 Add product, customer and delivery types and their repository ports in `src/domain/{product,customer,delivery}/`; verify `pnpm typecheck` passes
 - [x] 3.2 Implement `calculateTotals` in `src/domain/transaction/` with tests for the spec's 1-unit example and for quantity 2; verify the tests pass
-- [ ] 3.3 Implement the transaction type and `resolveTransaction` with tests for every scenario in `transaction-lifecycle` "Allowed status transitions" and both effects requirements (assigned delivery and no release on approval; cancelled delivery and release of the quantity on decline and on error); verify the tests pass
-- [ ] 3.4 Add the transaction repository port and the payment-gateway port (`charge`, `getStatus`) in `src/domain/transaction/` and `src/domain/payment/`; verify `pnpm typecheck` passes
+- [x] 3.3 Implement the transaction type and `resolveTransaction` with tests for every scenario in `transaction-lifecycle` "Allowed status transitions" and both effects requirements (assigned delivery and no release on approval; cancelled delivery and release of the quantity on decline and on error); verify the tests pass
+- [x] 3.4 Add the transaction repository port and the payment-gateway port (`charge`, `getStatus`) in `src/domain/transaction/` and `src/domain/payment/`; verify `pnpm typecheck` passes
 
 ## 4. Use cases
 
