@@ -1,0 +1,160 @@
+import { type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Alert } from '../../../design-system';
+import { onlyDigits } from '../../../domain/cardFormat';
+import { detectBrand } from '../../../domain/detectBrand';
+import { parseExpiry } from '../../../domain/expiry';
+import type { TokenizeFailure } from '../../../infrastructure/payment-gateway/tokenizer';
+import { useTokenizeCard } from '../../../infrastructure/payment-gateway/TokenizerContext';
+import {
+  detailSaved,
+  installmentsChanged,
+  selectCheckout,
+  submitted as checkoutSubmitted,
+} from '../../../state/checkout/checkoutSlice';
+import type { CheckoutDetails } from '../../../state/checkout/types';
+import { useFieldErrors } from '../hooks/useFieldErrors';
+import { type CardValues, cardValidators, emptyCard } from '../validation/card';
+import { normalizeDetails, validateDetail } from '../validation/details';
+import { CardFields } from './CardFields';
+import { DeliveryFields } from './DeliveryFields';
+
+type CardField = keyof CardValues;
+type DetailField = keyof CheckoutDetails;
+
+const CARD_FIELDS: readonly CardField[] = ['number', 'expiry', 'cvc', 'holder'];
+const DETAIL_FIELDS: readonly DetailField[] = [
+  'email',
+  'fullName',
+  'phone',
+  'address',
+  'city',
+  'region',
+  'postalCode',
+];
+
+const failures: Record<TokenizeFailure, { title: string; text: string }> = {
+  rejected: {
+    title: 'Your card was not accepted',
+    text: 'Check the card details and try again.',
+  },
+  network: {
+    title: "We couldn't reach the payment gateway",
+    text: 'Check your connection and try again.',
+  },
+  unavailable: {
+    title: "We couldn't verify your card",
+    text: 'Something went wrong. Try again in a moment.',
+  },
+};
+
+type CheckoutFormProps = {
+  id: string;
+  productId: string;
+  onSubmitting: (submitting: boolean) => void;
+  onToken: (token: string) => void;
+};
+
+/** Card values live only in this component's state: never in the store, storage or the URL. */
+export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutFormProps) {
+  const dispatch = useDispatch();
+  const tokenize = useTokenizeCard();
+  const checkout = useSelector(selectCheckout);
+
+  const [card, setCard] = useState(emptyCard);
+  const [details, setDetails] = useState(checkout.details);
+  const [failure, setFailure] = useState<TokenizeFailure | null>(null);
+  const [cardNeededAgain] = useState(checkout.submitted?.productId === productId);
+  const formRef = useRef<HTMLFormElement>(null);
+  // A ref, because state would update too late to stop a fast second submit.
+  const pending = useRef<AbortController | null>(null);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const cardErrors = useFieldErrors(CARD_FIELDS, (field) =>
+    cardValidators[field](card, new Date()),
+  );
+  const detailErrors = useFieldErrors(DETAIL_FIELDS, (field) => validateDetail(field, details));
+
+  const submit = async () => {
+    if (pending.current) return;
+    setFailure(null);
+
+    const invalidCard = cardErrors.showAll();
+    const invalidDetail = detailErrors.showAll();
+    const invalid = invalidCard ?? invalidDetail;
+    const expiry = parseExpiry(card.expiry);
+    if (invalid || !expiry) {
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${invalid}"]`)?.focus();
+      return;
+    }
+
+    const controller = new AbortController();
+    pending.current = controller;
+    onSubmitting(true);
+    const number = onlyDigits(card.number);
+    const result = await tokenize(
+      {
+        number,
+        cvc: card.cvc,
+        expMonth: expiry.month,
+        expYear: expiry.year,
+        holder: card.holder.trim(),
+      },
+      controller.signal,
+    );
+    if (controller.signal.aborted) return;
+    pending.current = null;
+    onSubmitting(false);
+
+    if (!result.ok) {
+      setFailure(result.kind);
+      return;
+    }
+    setCard(emptyCard);
+    dispatch(
+      checkoutSubmitted({
+        details: normalizeDetails(details),
+        submitted: { productId, brand: detectBrand(number), last4: number.slice(-4) },
+      }),
+    );
+    onToken(result.token);
+  };
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submit();
+  };
+
+  return (
+    <form ref={formRef} id={id} noValidate onSubmit={onSubmit} className="flex flex-col gap-8">
+      {cardNeededAgain && (
+        <Alert title="Enter your card again">
+          For your security we don't keep your card. Your delivery details are still here.
+        </Alert>
+      )}
+      <CardFields
+        card={card}
+        installments={checkout.installments}
+        errorFor={cardErrors.errorFor}
+        onBlur={cardErrors.onBlur}
+        onChange={(field, value) => setCard((current) => ({ ...current, [field]: value }))}
+        onInstallments={(value) => dispatch(installmentsChanged(value))}
+      />
+      <DeliveryFields
+        details={details}
+        errorFor={detailErrors.errorFor}
+        onBlur={(field) => {
+          detailErrors.onBlur(field);
+          dispatch(detailSaved({ field, value: details[field] }));
+        }}
+        onChange={(field, value) => setDetails((current) => ({ ...current, [field]: value }))}
+      />
+      {failure && (
+        <Alert tone="error" title={failures[failure].title}>
+          {failures[failure].text}
+        </Alert>
+      )}
+    </form>
+  );
+}

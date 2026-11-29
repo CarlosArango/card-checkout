@@ -11,6 +11,7 @@ import {
 } from '../../design-system';
 import { formatCop } from '../../domain/money';
 import { toUiError } from '../../infrastructure/api/uiError';
+import type { ProductOutletContext } from '../../state/checkout/outletContext';
 import { useGetProductQuery } from './api';
 import { StockBadge } from './StockBadge';
 
@@ -45,7 +46,7 @@ export function ProductPage() {
   return (
     <>
       <ProductDetails product={data} />
-      <Outlet />
+      <Outlet context={{ soldOut: data.stock <= 0 } satisfies ProductOutletContext} />
     </>
   );
 }

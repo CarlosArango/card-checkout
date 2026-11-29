@@ -4,7 +4,7 @@ import base from '../../jest.config.base.mjs';
 export default {
   ...base,
   testEnvironment: '<rootDir>/src/test/jsdom-with-fetch.cjs',
-  globals: { __API_URL__: 'http://api.test/api/v1', __DEV__: false },
+  globals: { __API_URL__: 'http://api.test/api/v1', __DEV__: false, __PAYMENT__: { kind: 'fake' } },
   roots: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   transform: { '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.test.json' }] },

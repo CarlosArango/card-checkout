@@ -121,3 +121,12 @@ The stack SHALL create a monthly AWS budget of USD 10 that emails an alert when 
 
 - **WHEN** the synthesized stack is inspected
 - **THEN** a USD 10 monthly cost budget exists with an 80% actual-spend email notification
+
+### Requirement: Frontend and API deploy with the same gateway mode
+
+The deploy workflow SHALL build the frontend with the same gateway mode it deploys the API with, both from the `PAYMENT_GATEWAY` repository variable (`fake` by default), and SHALL pass the sandbox URL and public key to the frontend build from repository secrets.
+
+#### Scenario: Same source
+
+- **WHEN** the deploy workflow file is inspected
+- **THEN** the frontend build's `VITE_PAYMENT_GATEWAY` and the API's `PAYMENT_GATEWAY` come from the same expression

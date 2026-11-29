@@ -99,6 +99,7 @@ src/
     api/baseApi.ts    createApi + fetchBaseQuery (base URL, 10 s timeout, tagTypes)
     api/uiError.ts    toUiError: RTK Query error → UiError kind
     storage/          checkoutSlice persistence (versioned key, validated on read)
+    payment-gateway/  card tokenizers (fake, sandbox), build-time mode check, TokenizerContext
   state/checkout/     checkoutSlice (the only client slice, persisted)
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
@@ -107,7 +108,7 @@ src/
   pages/
     catalog/              CatalogPage (the store) + api.ts (listProducts) + tests
     product/              ProductPage + api.ts (getProduct) + tests
-    checkout/             CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/ api.ts (createTransaction)
+    checkout/             CheckoutFlow (holds the card token), CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/
     not-found/            NotFoundPage
     transaction-status/   TransactionStatusPage + hooks/useTransactionPolling + api.ts (getTransaction)
 ```
@@ -123,22 +124,22 @@ src/
 - **RTK Query** owns server state: cache, polling and tag invalidation.
   - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
   - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
-  - `createTransaction` → `invalidatesTags: Product`.
-- **`checkoutSlice`**, persisted to localStorage, stores: step, `productId`, customer, delivery, `transactionId`, `idempotencyKey`, card brand and last 4 digits.
-- **Card number, CVC and card token NEVER enter Redux or storage.** They live in `CardForm` local state and are cleared on tokenization or unmount.
+  - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. `POST /transactions` then invalidates `Product` with `baseApi.util.invalidateTags`.
+- **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `transactionId` and `idempotencyKey` arrive with the summary.
+- **Card number, CVC and card token NEVER enter Redux or storage.** Number, CVC, expiry and holder live in the form's local state, cleared on tokenization and dropped on unmount. The token lives in `CheckoutFlow`'s state (a layout route), tied to its product: a refresh, leaving the checkout or going back to the form discards it, and the form asks for the card again.
 - Rehydration validates shape and version; on mismatch the state is discarded.
 - Redux devtools are disabled in production.
 
 ### Routes
 
-| Route                                   | Screen                                                            |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| `/`                                     | Store: the product list                                           |
-| `/products/:productId`                  | Product (steps 1 and 5)                                           |
-| `/products/:productId/checkout`         | Card and delivery modal over the product (step 2), via `<Outlet>` |
-| `/products/:productId/checkout/summary` | Summary backdrop (step 3)                                         |
-| `/transactions/:id`                     | Final status (step 4)                                             |
-| `*`                                     | Not found                                                         |
+| Route                                   | Screen                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `/`                                     | Store: the product list                                                |
+| `/products/:productId`                  | Product (steps 1 and 5)                                                |
+| `/products/:productId/checkout`         | Card and delivery modal over the product (step 2), via `<Outlet>`      |
+| `/products/:productId/checkout/summary` | Summary backdrop (step 3); without a card token it returns to the form |
+| `/transactions/:id`                     | Final status (step 4)                                                  |
+| `*`                                     | Not found                                                              |
 
 All routes render inside `AppLayout` (header with the logo linking to `/`). `src/app/routes.tsx` exports the route objects, so tests build a memory router from the same definitions.
 
@@ -249,8 +250,8 @@ src/
 
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
-1. **Frontend:** gets two acceptance tokens from the merchant's public endpoint with the public key: the terms acceptance token and the personal-data authorization token. It shows both links.
-2. **Frontend:** tokenizes the card directly with the gateway using the public key. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
+1. **Frontend:** on the summary, gets two acceptance tokens from the merchant's public endpoint with the public key: the terms acceptance token and the personal-data authorization token. They expire, so they are fetched right before paying. It shows both links.
+2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 
@@ -281,6 +282,7 @@ DATABASE_POOL_SIZE=           # optional, default 5 (1 on Lambda)
 PORT=3000
 # frontend
 VITE_API_URL=
+VITE_PAYMENT_GATEWAY=fake      # fake (default) or sandbox; same value as PAYMENT_GATEWAY
 VITE_PAYMENT_API_URL=
 VITE_PAYMENT_PUBLIC_KEY=
 ```
