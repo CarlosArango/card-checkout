@@ -159,7 +159,7 @@ The form SHALL save the delivery fields and installments in the browser when a f
 
 ### Requirement: Saved details are validated when read
 
-The app SHALL discard saved details that are not valid JSON, have an unknown version or have an unexpected shape, and SHALL keep working when browser storage cannot be read or written.
+The app SHALL discard saved state that are not valid JSON, have an unknown version or have an unexpected shape, SHALL remove entries saved under an older version, and SHALL keep working when browser storage cannot be read or written.
 
 #### Scenario: Corrupt data
 
@@ -170,6 +170,16 @@ The app SHALL discard saved details that are not valid JSON, have an unknown ver
 
 - **WHEN** reading or writing browser storage throws
 - **THEN** the form still works
+
+#### Scenario: Older version
+
+- **WHEN** the app starts with an entry saved under the previous version
+- **THEN** the form opens empty and that entry is gone from browser storage
+
+#### Scenario: Invalid payment attempt
+
+- **WHEN** the saved idempotency key or transaction id is not a UUID
+- **THEN** the form opens empty
 
 ### Requirement: Card data stays out of the store and storage
 
@@ -187,7 +197,7 @@ The card number, CVC, expiry, name on card and card token SHALL NOT enter the Re
 
 ### Requirement: The summary needs a tokenized card
 
-Opening the summary without a card token for that product and saved details SHALL replace the URL with `/products/:id/checkout`. When details were already submitted for that product, the form SHALL say the card must be entered again for security.
+Opening the summary without a card token for that product and saved details SHALL replace the URL with `/products/:id/checkout`. When details were already submitted for that product, the form SHALL say the card must be entered again for security, unless a payment for that product could not be confirmed, which has its own message.
 
 #### Scenario: Refresh on the summary
 
@@ -198,3 +208,22 @@ Opening the summary without a card token for that product and saved details SHAL
 
 - **WHEN** the summary URL is opened with nothing saved
 - **THEN** the empty form opens without that message
+
+### Requirement: The form says when a payment could not be confirmed
+
+When a payment attempt for that product was saved and the API neither recorded nor refused it, the form SHALL say that the last payment could not be confirmed, that the card must be entered again to check it, and that it will not be charged twice. This message SHALL replace the one asking for the card again.
+
+#### Scenario: Refresh while paying
+
+- **WHEN** the user reloads the page after pressing Pay and before it is answered
+- **THEN** the form opens with the delivery details and that message
+
+#### Scenario: Invalid details
+
+- **WHEN** the API answers 400 and the user returns to the form
+- **THEN** that message is shown, because an earlier request with that key may have been recorded
+
+#### Scenario: Another product
+
+- **WHEN** an unconfirmed attempt belongs to another product
+- **THEN** the form does not show that message and the attempt is kept
