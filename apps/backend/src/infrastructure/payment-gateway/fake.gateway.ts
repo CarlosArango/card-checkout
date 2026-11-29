@@ -1,4 +1,5 @@
 import type {
+  Acceptance,
   ChargeRequest,
   GatewayCharge,
   PaymentGateway,
@@ -26,6 +27,15 @@ const outcomeFor = (last4: string): FinalStatus => {
  */
 export class FakePaymentGateway implements PaymentGateway {
   constructor(private readonly generateId: () => string) {}
+
+  getAcceptance(): Promise<Result<Acceptance, GatewayError>> {
+    return Promise.resolve(
+      ok({
+        terms: { token: 'acc_fake', url: 'https://example.com/terms' },
+        personalData: { token: 'auth_fake', url: 'https://example.com/personal-data' },
+      }),
+    );
+  }
 
   charge(request: ChargeRequest): Promise<Result<GatewayCharge, GatewayError>> {
     const last4 = CARD_TOKEN.exec(request.cardToken)?.[1];

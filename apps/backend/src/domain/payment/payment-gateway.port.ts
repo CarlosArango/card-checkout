@@ -18,7 +18,15 @@ export type GatewayCharge = {
   readonly status: TransactionStatus;
 };
 
+export type AcceptanceDocument = { readonly token: string; readonly url: string };
+
+export type Acceptance = {
+  readonly terms: AcceptanceDocument;
+  readonly personalData: AcceptanceDocument;
+};
+
 export interface PaymentGateway {
+  getAcceptance(): Promise<Result<Acceptance, GatewayError>>;
   charge(request: ChargeRequest): Promise<Result<GatewayCharge, GatewayError>>;
   getStatus(gatewayTransactionId: string): Promise<Result<TransactionStatus, GatewayError>>;
 }
