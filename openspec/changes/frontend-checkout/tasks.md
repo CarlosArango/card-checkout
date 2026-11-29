@@ -25,11 +25,11 @@
 
 ## 5. Routes and form
 
-- [ ] 5.1 Add `CheckoutFlow`, the summary route with its guard and placeholder, and the sold-out redirect in `CheckoutPage` through `ProductPage`'s outlet context. Update the architecture's routes table. Tests: the sold-out scenario, the summary opened directly, and that a product becoming sold out doesn't close the summary. Verify: the tests pass.
-- [ ] 5.2 Build the form fields with formatting, the brand mark, installments, blur and change validation, and focus on the first invalid field. Tests: the checkout scenarios for fields, brand, formatting and errors, plus axe on the empty form and on the form with errors. Verify: the tests pass.
-- [ ] 5.3 Save and restore the details, and discard `submitted` when the product changes. Tests: the refresh and other-product scenarios. Verify: the tests pass.
-- [ ] 5.4 Submit: tokenize, store the token in `CheckoutFlow`, save the normalized details with `submitted`, and navigate. Tests: the scenarios for continue, Enter, double submit, closing while tokenizing, each failure message and the card-again message. Verify: the tests pass.
-- [ ] 5.5 Test that card data stays out: after a valid submit, check the store, every dispatched action, both storages and the history state for the number, CVC, expiry, holder and token; then Back and Forward. Verify: the test passes, and fails when the token is dispatched on purpose.
+- [x] 5.1 Add `CheckoutFlow`, the summary route with its guard and placeholder, and the sold-out redirect in `CheckoutPage` through `ProductPage`'s outlet context. Update the architecture's routes table. Tests: the sold-out scenario, the summary opened directly, and that a product becoming sold out doesn't close the summary. Verify: the tests pass.
+- [x] 5.2 Build the form fields with formatting, the brand mark, installments, blur and change validation, and focus on the first invalid field. Tests: the checkout scenarios for fields, brand, formatting and errors, plus axe on the empty form and on the form with errors. Verify: the tests pass.
+- [x] 5.3 Save and restore the details, and discard `submitted` when the product changes. Tests: the refresh and other-product scenarios. Verify: the tests pass.
+- [x] 5.4 Submit: tokenize, store the token in `CheckoutFlow`, save the normalized details with `submitted`, and navigate. Tests: the scenarios for continue, Enter, double submit, closing while tokenizing, each failure message and the card-again message. Verify: the tests pass.
+- [x] 5.5 Test that card data stays out: after a valid submit, check the store, every dispatched action, both storages and the history state for the number, CVC, expiry, holder and token; then Back and Forward. Verify: the test passes, and fails when the token is dispatched on purpose.
 
 ## 6. Integration checks
 
