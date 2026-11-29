@@ -10,7 +10,7 @@
 ## 2. Frontend groundwork
 
 - [x] 2.1 Extend `mockApi` (method, requests received, held replies) and `renderApp` (`advanceTimers`). Tests: the existing suite, unchanged. Verify: all existing tests pass.
-- [ ] 2.2 Add `Checkbox` to the design system. Tests: its scenarios, axe, and the 44 px target class. Verify: the tests pass.
+- [x] 2.2 Add `Checkbox` to the design system. Tests: its scenarios, axe, and the 44 px target class. Verify: the tests pass.
 - [ ] 2.3 Add `attempt` and `transactionId` to the slice, with their reducers, and move storage to v2. Update the architecture's state section. Tests: each reducer, both new storage scenarios, and that another product keeps the attempt. Verify: the tests pass.
 - [ ] 2.4 Write `createTransaction` with its result union and 20 s timeout. Tests: every row of the design's table, the timeout, an answer without a valid id, and that results and the console hold no token. Verify: the tests pass.
 

@@ -103,7 +103,7 @@ src/
   state/checkout/     checkoutSlice (the only client slice, persisted)
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
-    components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, ProductImage, CardBrandLogo
+    components/       Button, IconButton, Chip, Checkbox, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, ProductImage, CardBrandLogo
     hooks/            useFocusTrap, useDelayedFlag, useInertOutside
   pages/
     catalog/              CatalogPage (the store) + api.ts (listProducts) + tests
