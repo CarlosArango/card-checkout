@@ -22,7 +22,7 @@
 
 ## Risks / Trade-offs
 
-- [The trust cannot be proven until GitHub presents a real token] → The value comes from GitHub's API for this repository. The first run of the Deploy workflow is the proof, and a mismatch fails before anything changes in AWS.
+- [The trust cannot be proven until GitHub presents a real token] → The prefix comes from GitHub's API for this repository, and the format, with the branch suffix unchanged, from [GitHub's OIDC reference](https://docs.github.com/en/actions/reference/security/oidc). The reference does not name the `workflow_run` event; its runs use the default branch, `main`, so the same subject is expected. The first run of the Deploy workflow is the proof, and a mismatch fails at the role assumption, before `CardCheckoutStack` is touched. The fix is then to correct the value and redeploy the OIDC stack by hand.
 - [A recreated repository gets a new id] → The deploy fails closed. The README says where to read the new prefix.
 - [A normal month can reach USD 24 and alert] → Accepted: it is one email, and the stack is destroyed after evaluation.
 - [Once set, the role variable deploys every push to `main`] → The README sets it last, after the secrets.

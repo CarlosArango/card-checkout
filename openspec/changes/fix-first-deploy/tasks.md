@@ -6,7 +6,7 @@
 
 ## 2. One-time setup
 
-- [ ] 2.1 Add the `bootstrap` script and correct the README's one-time setup: the bootstrap command with its context, the placeholder URL for fake mode, and `AWS_DEPLOY_ROLE_ARN` set last. Verify: a test covers both scenarios of "One-time setup commands run as documented", and the documented bootstrap command run without credentials reaches the missing-credentials error
+- [ ] 2.1 Add the `bootstrap` script and correct the README's one-time setup: the bootstrap command with its context, the placeholder URL for fake mode, and `AWS_DEPLOY_ROLE_ARN` set last. Verify: a test covers both scenarios of "One-time setup commands run as documented", and, after removing `apps/frontend/dist`, `infra/build` and `infra/dist`, the one-time commands run in README order without credentials reach the missing-credentials error
 
 ## 3. Budget
 
