@@ -18,7 +18,7 @@ describe('GithubOidcStack', () => {
               StringEquals: {
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
                 'token.actions.githubusercontent.com:sub':
-                  'repo:CarlosArango/card-checkout:ref:refs/heads/main',
+                  'repo:CarlosArango@4949126/card-checkout@1475518702:ref:refs/heads/main',
               },
             },
           }),

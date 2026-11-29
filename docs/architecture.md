@@ -308,9 +308,9 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
     - API and migrate functions on `nodejs24.x` ARM64: `nodejs26.x` is still a public preview on Lambda;
     - HTTP API throttled at 20 requests per second (burst 40);
     - S3 + CloudFront with Origin Access Control and a response headers policy (CSP with `connect-src 'self'` plus the sandbox origin, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`);
-    - an AWS Budgets alert at USD 10 (80%) to the email given as context;
+    - an AWS Budgets alert at 80% of USD 30 to the email given as context;
     - outputs `SiteUrl` and `ApiDocsUrl`.
-  - `CardCheckoutGithubOidc` (deployed once, by hand): GitHub's OIDC provider and a role that only `main` of this repository can assume, and that may only assume the CDK bootstrap roles.
+  - `CardCheckoutGithubOidc` (deployed once, by hand): GitHub's OIDC provider and a role that only `main` of this repository can assume (by GitHub's immutable subject, which includes the owner and repository ids), and that may only assume the CDK bootstrap roles.
 - **Configuration:** the functions' environment holds names, never secret values: `DATABASE_SECRET_ARN` and `PAYMENT_PARAMETERS_PATH` (`/card-checkout/payment`). At cold start `loadAwsEnv` reads the RDS secret into `DATABASE_URL` and the SSM parameters `public-key`, `private-key` and `integrity-secret` into `PAYMENT_*`. `PAYMENT_GATEWAY` stays `fake` until those parameters exist.
 - **Migrations on every deploy:** the migrate function is a CDK `TriggerFunction` that runs after the database exists and again whenever its bundle (and so the migrations) changes. A failed migration fails the deploy.
 - **Packaging:** esbuild can't emit decorator metadata, so `infra/scripts/bundle.mjs` bundles the backend's `tsc` output (`dist/lambda.js`, `dist/migrate-lambda.js`) into `infra/build/`. `swagger-ui-dist` is copied next to the API bundle.

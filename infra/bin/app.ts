@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { App } from 'aws-cdk-lib';
 import { CardCheckoutStack } from '../lib/card-checkout-stack';
-import { GithubOidcStack } from '../lib/github-oidc-stack';
+import { GithubOidcStack, REPOSITORY_SUBJECT } from '../lib/github-oidc-stack';
 
 const app = new App();
 const root = join(__dirname, '..', '..');
@@ -32,6 +32,6 @@ new CardCheckoutStack(app, 'CardCheckoutStack', {
 
 new GithubOidcStack(app, 'CardCheckoutGithubOidc', {
   env,
-  repository: 'CarlosArango/card-checkout',
+  repositorySubject: REPOSITORY_SUBJECT,
   branch: 'main',
 });

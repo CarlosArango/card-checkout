@@ -8,9 +8,12 @@ import {
 } from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
 
+/** GitHub's immutable subject for this repository: its `sub_claim_prefix` without `repo:`. */
+export const REPOSITORY_SUBJECT = 'CarlosArango@4949126/card-checkout@1475518702';
+
 export type GithubOidcStackProps = StackProps & {
-  /** `owner/name` of the repository allowed to deploy. */
-  readonly repository: string;
+  /** The repository allowed to deploy, as `owner@owner-id/name@repository-id`. */
+  readonly repositorySubject: string;
   readonly branch: string;
 };
 
@@ -25,11 +28,11 @@ export class GithubOidcStack extends Stack {
     });
 
     const role = new Role(this, 'DeployRole', {
-      description: `Deploys card-checkout from ${props.repository}@${props.branch}`,
+      description: `Deploys card-checkout from ${props.repositorySubject}, branch ${props.branch}`,
       assumedBy: new WebIdentityPrincipal(provider.oidcProviderArn, {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          'token.actions.githubusercontent.com:sub': `repo:${props.repository}:ref:refs/heads/${props.branch}`,
+          'token.actions.githubusercontent.com:sub': `repo:${props.repositorySubject}:ref:refs/heads/${props.branch}`,
         },
       }),
     });
