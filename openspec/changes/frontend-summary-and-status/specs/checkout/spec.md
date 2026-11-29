@@ -44,14 +44,19 @@ The app SHALL discard saved state that are not valid JSON, have an unknown versi
 
 ### Requirement: The form says when a payment could not be confirmed
 
-When a payment attempt for that product was saved and never answered, the form SHALL say that the last payment could not be confirmed, that the card must be entered again to check it, and that it will not be charged twice. This message SHALL replace the one asking for the card again.
+When a payment attempt for that product was saved and the API neither recorded nor refused it, the form SHALL say that the last payment could not be confirmed, that the card must be entered again to check it, and that it will not be charged twice. This message SHALL replace the one asking for the card again.
 
 #### Scenario: Refresh while paying
 
 - **WHEN** the user reloads the page after pressing Pay and before it is answered
 - **THEN** the form opens with the delivery details and that message
 
+#### Scenario: Invalid details
+
+- **WHEN** the API answers 400 and the user returns to the form
+- **THEN** that message is shown, because an earlier request with that key may have been recorded
+
 #### Scenario: Another product
 
-- **WHEN** an unanswered attempt belongs to another product
+- **WHEN** an unconfirmed attempt belongs to another product
 - **THEN** the form does not show that message and the attempt is kept

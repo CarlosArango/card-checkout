@@ -364,6 +364,7 @@ describe('payment', () => {
     await user.click(pay());
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your details');
     await user.click(screen.getByRole('button', { name: 'Edit the details' }));
+    expect(await screen.findByText("We couldn't confirm your last payment")).toBeInTheDocument();
     await fillCard(user);
     await accept(user);
     await user.click(pay());

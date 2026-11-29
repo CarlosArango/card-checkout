@@ -97,6 +97,7 @@ src/
   domain/             pure functions: luhn.ts, detectBrand.ts, expiry.ts, money.ts
   infrastructure/
     api/baseApi.ts    createApi + fetchBaseQuery (base URL, 10 s timeout, tagTypes)
+    api/createTransaction.ts  POST /transactions as plain fetch; its result is recorded, refused or unknown
     api/uiError.ts    toUiError: RTK Query error → UiError kind
     storage/          checkoutSlice persistence (versioned key, validated on read)
     payment-gateway/  card tokenizers (fake, sandbox), build-time mode check, TokenizerContext
@@ -108,7 +109,7 @@ src/
   pages/
     catalog/              CatalogPage (the store) + api.ts (listProducts) + tests
     product/              ProductPage + api.ts (getProduct) + tests
-    checkout/             CheckoutFlow (holds the card token), CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/
+    checkout/             CheckoutFlow (holds the card token), CheckoutPage (modal) and SummaryPage (backdrop) + api.ts (getAcceptance) + components/ hooks/ validation/
     not-found/            NotFoundPage
     transaction-status/   TransactionStatusPage + hooks/useTransactionPolling + api.ts (getTransaction)
 ```
@@ -123,7 +124,7 @@ src/
 
 - **RTK Query** owns server state: cache, polling and tag invalidation.
   - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
-  - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
+  - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5). Invalidations apply at once (`invalidationBehavior: 'immediately'`), even while a poll is in flight.
   - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. The status page that follows `POST /transactions` invalidates `Product` with `baseApi.util.invalidateTags`, and the summary does when the purchase is refused.
 - **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `attempt` (`productId` and `idempotencyKey`) is saved before a payment is sent and cleared once the API answers it, so a retry, even after a refresh, can't charge twice. `transactionId` is the last recorded payment: seeing it approved clears everything saved, except an attempt still unanswered.
 - **Card number, CVC and card token NEVER enter Redux or storage.** Number, CVC, expiry and holder live in the form's local state, cleared on tokenization and dropped on unmount. The token lives in `CheckoutFlow`'s state (a layout route), tied to its product: a refresh, leaving the checkout or going back to the form discards it, and the form asks for the card again.
