@@ -2,6 +2,7 @@ import type {
   AcceptanceResponse,
   ProductDetailResponse,
   ProductResponse,
+  TransactionResponse,
 } from '@card-checkout/contracts';
 
 export const headphones: ProductResponse = {
@@ -44,6 +45,22 @@ export const detail = (product: ProductResponse): ProductDetailResponse => ({
 export const acceptance: AcceptanceResponse = {
   terms: { token: 'acc_test', url: 'https://example.com/terms' },
   personalData: { token: 'auth_test', url: 'https://example.com/personal-data' },
+};
+
+export const transaction: TransactionResponse = {
+  id: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f98',
+  reference: 'CC-TEST-1',
+  status: 'PENDING',
+  productId: headphones.id,
+  customerId: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f97',
+  deliveryId: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f96',
+  quantity: 1,
+  amountInCents: headphones.priceInCents,
+  baseFeeInCents: 250000,
+  deliveryFeeInCents: 800000,
+  totalInCents: headphones.priceInCents + 1050100,
+  cardBrand: 'VISA',
+  cardLast4: '4242',
 };
 
 /** Normalizes the non-breaking space `Intl` puts in currency text. */

@@ -18,9 +18,9 @@
 
 - [x] 3.1 Pass the product through the outlet context in place of `soldOut`. Build the summary on the Backdrop: amounts, card, delivery, closing. Tests: its two scenarios, and the existing guard and sold-out tests. Verify: the tests pass.
 - [x] 3.2 Load the acceptance documents and gate Pay on both checkboxes. Tests: the four acceptance scenarios and axe. Verify: the tests pass.
-- [ ] 3.3 Send the payment: save the key first, block leaving, and open the status on `recorded`. Register a minimal `/transactions/:id` route. Tests: the request, double press, Escape and Back, and recorded scenarios. Verify: the tests pass.
-- [ ] 3.4 Handle `unknown`, `sold-out`, `unavailable` and `invalid`, and the form's message for an unconfirmed payment. Tests: the retry, refresh, timeout and rejection scenarios, and both checkout ones. Verify: the tests pass.
-- [ ] 3.5 Extend the leak test through Pay. Verify: it passes, and fails when the token is dispatched on purpose.
+- [x] 3.3 Send the payment: save the key first, block leaving, and open the status on `recorded`. Register a minimal `/transactions/:id` route. Tests: the request, double press, Escape and Back, and recorded scenarios. Verify: the tests pass.
+- [x] 3.4 Handle `unknown`, `sold-out`, `unavailable` and `invalid`, and the form's message for an unconfirmed payment. Tests: the retry, refresh, timeout and rejection scenarios, and both checkout ones. Verify: the tests pass.
+- [x] 3.5 Extend the leak test through Pay. Verify: it passes, and fails when the token is dispatched on purpose.
 
 ## 4. Status and return
 

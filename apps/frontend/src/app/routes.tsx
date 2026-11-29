@@ -5,6 +5,7 @@ import { CheckoutPage } from '../pages/checkout/CheckoutPage';
 import { SummaryPage } from '../pages/checkout/SummaryPage';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage';
 import { ProductPage } from '../pages/product/ProductPage';
+import { TransactionStatusPage } from '../pages/transaction-status/TransactionStatusPage';
 import { AppLayout } from './AppLayout';
 
 export const routes: RouteObject[] = [
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      { path: 'transactions/:id', element: <TransactionStatusPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
