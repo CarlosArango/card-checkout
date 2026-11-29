@@ -348,11 +348,12 @@ describe('payment', () => {
       [productPath]: [ok(product), fail(404, 'ProductNotFound')],
       'POST /transactions': fail(404, 'ProductNotFound'),
     });
-    const { user } = await open();
+    const { user, panel } = await open();
     await accept(user);
     await user.click(pay());
     expect(await screen.findByRole('alert')).toHaveTextContent("This product isn't available");
     expect(screen.getByRole('link', { name: 'Back to the store' })).toHaveAttribute('href', '/');
+    expect(panel).toContainElement(document.activeElement as HTMLElement);
     expect(loadCheckout()?.attempt).toBeNull();
   });
 

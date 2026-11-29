@@ -24,9 +24,9 @@
 
 ## 4. Status and return
 
-- [ ] 4.1 Build the status page with `getTransaction` and `useTransactionPolling`. Update the architecture's routes and polling sections. Tests: the following and failure scenarios with fake timers. Verify: the tests pass.
-- [ ] 4.2 Show each final status, Try again, and clear the saved details on approval. Tests: its scenarios, axe per status, and a new key after a decline. Verify: the tests pass.
-- [ ] 4.3 Invalidate the products after recording and on the final status. Tests: both stock scenarios. Verify: the tests pass.
+- [x] 4.1 Build the status page with `getTransaction` and `useTransactionPolling`. Update the architecture's routes and polling sections. Tests: the following and failure scenarios with fake timers. Verify: the tests pass.
+- [x] 4.2 Show each final status, Try again, and clear the saved details on approval. Tests: its scenarios, axe per status, and a new key after a decline. Verify: the tests pass.
+- [x] 4.3 Invalidate the products after recording and on the final status. Tests: both stock scenarios. Verify: the tests pass.
 
 ## 5. Integration checks
 

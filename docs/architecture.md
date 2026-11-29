@@ -124,7 +124,7 @@ src/
 - **RTK Query** owns server state: cache, polling and tag invalidation.
   - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
   - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
-  - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. `POST /transactions` then invalidates `Product` with `baseApi.util.invalidateTags`.
+  - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. The status page that follows `POST /transactions` invalidates `Product` with `baseApi.util.invalidateTags`, and the summary does when the purchase is refused.
 - **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `attempt` (`productId` and `idempotencyKey`) is saved before a payment is sent and cleared once the API answers it, so a retry, even after a refresh, can't charge twice. `transactionId` is the last recorded payment: seeing it approved clears everything saved, except an attempt still unanswered.
 - **Card number, CVC and card token NEVER enter Redux or storage.** Number, CVC, expiry and holder live in the form's local state, cleared on tokenization and dropped on unmount. The token lives in `CheckoutFlow`'s state (a layout route), tied to its product: a refresh, leaving the checkout or going back to the form discards it, and the form asks for the card again.
 - Rehydration validates shape and version; on mismatch the state is discarded.
@@ -147,16 +147,12 @@ A guard redirects when the previous step's data is missing.
 
 ### Status polling (step 4)
 
-```ts
-const [interval, setInterval] = useState(2000);
-const { data } = useGetTransactionQuery(id, { pollingInterval: interval });
-useEffect(() => {
-  if (data && data.status !== 'PENDING') setInterval(0);
-}, [data]);
-```
+`useTransactionPolling` reads the transaction every 2 s while it is PENDING, and every 5 s after the first 30, when a non-blocking delay message appears.
 
-- After a refresh, `transactionId` comes from the slice and polling resumes on its own.
-- After ~30 s a non-blocking delay message is shown.
+- The id is in the URL, so polling resumes on its own after a refresh.
+- A failed poll keeps the last answer. Only a failed first load shows an error, and a 404 or 400 stops.
+- Each status change invalidates `Product`, so the product page never starts from old stock.
+- An approved purchase clears the saved details, if it is this browser's last payment.
 
 ### Build-time constants and tests
 
