@@ -14,7 +14,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run lint, format, typecheck, all tests with coverage, and synth without credentials. Verify: everything passes and `infra/cdk.context.json` does not exist
+- [x] 4.1 Run lint, format, typecheck, all tests with coverage, and synth without credentials. Verify: everything passes and `infra/cdk.context.json` does not exist
 
 ## Workflow follow-up
 
