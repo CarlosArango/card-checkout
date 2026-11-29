@@ -186,7 +186,7 @@ src/
   shared/errors.ts          DomainError union
   domain/{product,customer,delivery,transaction}/   entities + repository ports
   domain/payment/payment-gateway.port.ts
-  application/use-cases/    list-products, get-product, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
+  application/use-cases/    list-products, get-product, get-acceptance, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
@@ -201,18 +201,20 @@ src/
 | -------------------------------------------------------------------------------- | ------ |
 | `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
+| `GatewayError` (only `GET /acceptance`)                                          | 502    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
 
 `PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
 
-`GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
+`GatewayError` reaches HTTP only from `GET /acceptance`, as a 502: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
 | Method | Path                | Notes                                                                                                                                                                 |
 | ------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/products`         | list with stock                                                                                                                                                       |
-| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                                                                  |
+| GET    | `/products/:id`     | includes both fees and `totalInCents` for one unit, so the summary computes nothing                                                                                   |
+| GET    | `/acceptance`       | the terms and personal-data documents: token and link of each, from the gateway; 502 when it fails                                                                    |
 | POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, personalDataAuthToken, installments }` |
 | GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                                            |
 | GET    | `/customers/:id`    |                                                                                                                                                                       |
@@ -225,7 +227,7 @@ src/
 3. Charge the gateway with the private key and the integrity signature.
 4. If the gateway declines, the transaction becomes DECLINED; if the charge fails (rejected request or unreachable gateway), it becomes ERROR. Both release stock, and the transaction is returned with that status (not as a 502) so the client lands on a final state. If the gateway answers PENDING, the gateway id is stored and `GET /transactions/:id` syncs it later; a failed status query keeps it PENDING so polling continues.
 5. Response: `{ id, reference, status, totalInCents, … }`.
-6. A repeated request with the same `Idempotency-Key` returns the existing transaction; this covers a refresh mid-payment.
+6. A repeated request with the same `Idempotency-Key` returns the existing transaction. The key is looked up before recording, and again if recording finds no stock: an overlapping first attempt may have taken the last unit.
 
 **On APPROVED** (at charge or sync): reserved stock is confirmed and the delivery becomes ASSIGNED. On DECLINED or ERROR, stock is released and the delivery is cancelled.
 
@@ -250,14 +252,14 @@ src/
 
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
-1. **Frontend:** on the summary, gets two acceptance tokens from the merchant's public endpoint with the public key: the terms acceptance token and the personal-data authorization token. They expire, so they are fetched right before paying. It shows both links.
+1. **Backend:** `GET /acceptance` gets two acceptance tokens with the public key: the terms acceptance token and the personal-data authorization token. The browser can't make this call, because the gateway's endpoint answers the CORS preflight for its required header without CORS headers. The frontend asks for them when the summary opens, because they expire, and shows both links.
 2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 
 **Sandbox adapter (`SandboxPaymentGateway`):**
 
-- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
+- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, and `GET /merchants/info` with `x-merchant-public-key: <public key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
 - **Status mapping:** `PENDING`, `APPROVED`, `DECLINED` and `ERROR` map one to one, `VOIDED` maps to DECLINED, and anything else is a `GatewayError`.
 - **Errors:** network failures, timeouts, non-2xx answers and unexpected bodies become a `GatewayError` with a fixed reason plus the HTTP status. Reasons never include request or response bodies, so the card token and keys can't leak.
 - **Sandbox-only guard:** with `PAYMENT_GATEWAY=sandbox`, the API refuses to start unless `PAYMENT_API_URL` is `https` on a `sandbox.*` host and the keys carry the test prefixes (`pub_test_`, `prv_test_`, `test_integrity_`). Production keys or URLs can't be configured by mistake.

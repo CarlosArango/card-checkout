@@ -3,6 +3,7 @@ import type { DynamicModule, OnApplicationShutdown } from '@nestjs/common';
 import { Inject, Module } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import { CreateAndPayTransaction } from '../../application/use-cases/create-and-pay-transaction';
+import { GetAcceptance } from '../../application/use-cases/get-acceptance';
 import { GetCustomer } from '../../application/use-cases/get-customer';
 import { GetDelivery } from '../../application/use-cases/get-delivery';
 import { GetProduct } from '../../application/use-cases/get-product';
@@ -20,6 +21,7 @@ import { TypeOrmDeliveryRepository } from '../persistence/typeorm/delivery.repos
 import { TypeOrmProductRepository } from '../persistence/typeorm/product.repository';
 import { TypeOrmTransactionRepository } from '../persistence/typeorm/transaction.repository';
 import type { AppConfig } from './config';
+import { AcceptanceController } from './controllers/acceptance.controller';
 import { CustomersController } from './controllers/customers.controller';
 import { DeliveriesController } from './controllers/deliveries.controller';
 import { ProductsController } from './controllers/products.controller';
@@ -44,6 +46,7 @@ export class AppModule implements OnApplicationShutdown {
       controllers: [
         ProductsController,
         TransactionsController,
+        AcceptanceController,
         CustomersController,
         DeliveriesController,
       ],
@@ -97,6 +100,11 @@ export class AppModule implements OnApplicationShutdown {
           provide: GetDelivery,
           useFactory: (deliveries: DeliveryRepository) => new GetDelivery(deliveries),
           inject: [DELIVERIES],
+        },
+        {
+          provide: GetAcceptance,
+          useFactory: (gateway: PaymentGateway) => new GetAcceptance(gateway),
+          inject: [PAYMENT_GATEWAY],
         },
         {
           provide: CreateAndPayTransaction,

@@ -21,6 +21,7 @@ describe('createApp', () => {
       const doc = (await http(app).get('/api/docs-json').expect(200)).body as OpenApi;
 
       expect(Object.keys(doc.paths).sort()).toEqual([
+        '/api/v1/acceptance',
         '/api/v1/customers/{id}',
         '/api/v1/deliveries/{id}',
         '/api/v1/products',
