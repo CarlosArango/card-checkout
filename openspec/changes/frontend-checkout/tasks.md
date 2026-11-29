@@ -33,9 +33,9 @@
 
 ## 6. Integration checks
 
-- [ ] 6.1 Run the whole suite with coverage, lint, format, typecheck, the frontend build and synth. Verify: all pass and coverage stays above 80%.
-- [ ] 6.2 Run the app against the local API in fake mode at 320, 375 and 1024 px: fill in the form, refresh mid-form, continue, refresh on the summary, and go Back. Verify: each behaves as the spec says, with no console errors and no horizontal scroll.
-- [ ] 6.3 Search the diff for the gateway company's name, also in decoded base64, and for secrets. Verify: no matches.
+- [x] 6.1 Run the whole suite with coverage, lint, format, typecheck, the frontend build and synth. Verify: all pass and coverage stays above 80%.
+- [x] 6.2 Run the app against the local API in fake mode at 320, 375 and 1024 px: fill in the form, refresh mid-form, continue, refresh on the summary, and go Back. Verify: each behaves as the spec says, with no console errors and no horizontal scroll.
+- [x] 6.3 Search the diff for the gateway company's name, also in decoded base64, and for secrets. Verify: no matches.
 
 ## Workflow follow-up
 
