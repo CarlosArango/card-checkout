@@ -2,7 +2,7 @@ import type { Customer } from '../domain/customer/customer';
 import type { CustomerRepository } from '../domain/customer/customer-repository.port';
 import type { Delivery } from '../domain/delivery/delivery';
 import type { DeliveryRepository } from '../domain/delivery/delivery-repository.port';
-import type { PaymentGateway } from '../domain/payment/payment-gateway.port';
+import type { Acceptance, PaymentGateway } from '../domain/payment/payment-gateway.port';
 import type { Product } from '../domain/product/product';
 import type { ProductRepository } from '../domain/product/product-repository.port';
 import type { Resolution, Transaction } from '../domain/transaction/transaction';
@@ -61,6 +61,11 @@ export const aTransaction = (overrides: Partial<Transaction> = {}): Transaction 
   ...overrides,
 });
 
+export const anAcceptance = (): Acceptance => ({
+  terms: { token: 'acc_1', url: 'https://example.com/terms.pdf' },
+  personalData: { token: 'auth_1', url: 'https://example.com/personal-data.pdf' },
+});
+
 export const mockProducts = (): jest.Mocked<ProductRepository> => ({
   findAll: jest.fn(),
   findById: jest.fn(),
@@ -78,6 +83,7 @@ export const mockTransactions = (): jest.Mocked<TransactionRepository> => ({
 });
 
 export const mockGateway = (): jest.Mocked<PaymentGateway> => ({
+  getAcceptance: jest.fn(),
   charge: jest.fn(),
   getStatus: jest.fn(),
 });

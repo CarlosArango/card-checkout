@@ -7,6 +7,8 @@ const saved = {
   details: { ...initialCheckout.details, email: 'ana@example.com' },
   installments: 3,
   submitted: { productId: 'p1', brand: 'VISA' as const, last4: '4242' },
+  attempt: { productId: 'p1', idempotencyKey: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f99' },
+  transactionId: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f98',
 };
 
 afterEach(() => jest.restoreAllMocks());
@@ -19,9 +21,10 @@ describe('checkout storage', () => {
     expect(loadCheckout()).toEqual(initialCheckout);
   });
 
-  it('is empty at first, and ignores other versions', () => {
-    localStorage.setItem('card-checkout:checkout:v0', JSON.stringify(saved));
+  it('is empty at first, and removes the previous version', () => {
+    localStorage.setItem('card-checkout:checkout:v1', JSON.stringify(saved));
     expect(loadCheckout()).toBeUndefined();
+    expect(localStorage).toHaveLength(0);
   });
 
   it.each([
@@ -39,6 +42,16 @@ describe('checkout storage', () => {
       'a wrong last4',
       JSON.stringify({ ...saved, submitted: { ...saved.submitted, last4: '424' } }),
     ],
+    [
+      'a key that is not a UUID',
+      JSON.stringify({ ...saved, attempt: { ...saved.attempt, idempotencyKey: 'k' } }),
+    ],
+    [
+      'an attempt without product',
+      JSON.stringify({ ...saved, attempt: { ...saved.attempt, productId: 1 } }),
+    ],
+    ['a transaction id that is not a UUID', JSON.stringify({ ...saved, transactionId: 't' })],
+    ['no attempt field', JSON.stringify({ ...saved, attempt: undefined })],
     ['no submitted field', JSON.stringify({ ...saved, submitted: undefined })],
   ])('discards %s', (_name, text) => {
     localStorage.setItem(CHECKOUT_KEY, text);

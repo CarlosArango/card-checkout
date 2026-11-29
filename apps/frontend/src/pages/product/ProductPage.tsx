@@ -46,7 +46,7 @@ export function ProductPage() {
   return (
     <>
       <ProductDetails product={data} />
-      <Outlet context={{ soldOut: data.stock <= 0 } satisfies ProductOutletContext} />
+      <Outlet context={{ product: data } satisfies ProductOutletContext} />
     </>
   );
 }

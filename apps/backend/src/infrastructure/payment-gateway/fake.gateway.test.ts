@@ -18,6 +18,18 @@ const aCharge = (cardToken: string): ChargeRequest => ({
 describe('FakePaymentGateway', () => {
   const gateway = new FakePaymentGateway(() => 'id-1');
 
+  it('returns fixed acceptance documents without any request', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    await expect(gateway.getAcceptance()).resolves.toEqual(
+      ok({
+        terms: { token: 'acc_fake', url: 'https://example.com/terms' },
+        personalData: { token: 'auth_fake', url: 'https://example.com/personal-data' },
+      }),
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
   it.each<[string, TransactionStatus]>([
     ['4242', 'APPROVED'],
     ['1111', 'DECLINED'],

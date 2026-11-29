@@ -20,11 +20,16 @@ describe('ListProducts', () => {
 });
 
 describe('GetProduct', () => {
-  it('returns the product with the configured fees', async () => {
+  it('returns the product with the configured fees and the total for one unit', async () => {
     const products = mockProducts();
     products.findById.mockResolvedValue(aProduct());
     expect(await new GetProduct(products, fees).execute('p1')).toEqual(
-      ok({ ...aProduct(), baseFeeInCents: 250000, deliveryFeeInCents: 800000 }),
+      ok({
+        ...aProduct(),
+        baseFeeInCents: 250000,
+        deliveryFeeInCents: 800000,
+        totalInCents: 1150000,
+      }),
     );
   });
 

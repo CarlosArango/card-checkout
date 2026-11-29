@@ -3,6 +3,7 @@ export { Backdrop } from './components/Backdrop';
 export { Badge } from './components/Badge';
 export { Button, buttonStyles, type ButtonProps } from './components/Button';
 export { CardBrandLogo } from './components/CardBrandLogo';
+export { Checkbox } from './components/Checkbox';
 export { Chip, ChipGroup, type ChipOption } from './components/Chip';
 export { Field, type FieldProps } from './components/Field';
 export { IconButton, type IconButtonProps } from './components/IconButton';

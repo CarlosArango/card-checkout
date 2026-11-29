@@ -5,11 +5,11 @@ import { type CheckoutOutletContext, useProductOutlet } from '../../state/checko
 /** Holds the card token in memory for the checkout pages; a refresh or leaving discards it. */
 export function CheckoutFlow() {
   const { productId = '' } = useParams();
-  const { soldOut } = useProductOutlet();
+  const { product } = useProductOutlet();
   const [card, setCard] = useState<{ productId: string; token: string } | null>(null);
 
   const context: CheckoutOutletContext = {
-    soldOut,
+    product,
     // The route stays mounted when only the product changes.
     cardToken: card?.productId === productId ? card.token : null,
     setCardToken: (token) => setCard(token === null ? null : { productId, token }),

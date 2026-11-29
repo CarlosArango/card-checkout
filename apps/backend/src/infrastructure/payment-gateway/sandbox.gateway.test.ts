@@ -3,10 +3,12 @@ import type { ChargeRequest } from '../../domain/payment/payment-gateway.port';
 import type { TransactionStatus } from '../../domain/transaction/transaction';
 import { gatewayError } from '../../shared/errors';
 import { err, ok } from '../../shared/result';
+import { anAcceptance } from '../../test/fakes';
 import { integritySignature, REQUEST_TIMEOUT_MS, SandboxPaymentGateway } from './sandbox.gateway';
 
 const settings = {
   apiUrl: 'https://sandbox.example.co/v1',
+  publicKey: 'pub_test_merchant',
   privateKey: 'prv_test_secret',
   integritySecret: 'test_integrity_secret',
 };
@@ -46,6 +48,63 @@ describe('integritySignature', () => {
 });
 
 describe('SandboxPaymentGateway', () => {
+  describe('getAcceptance', () => {
+    const merchant = (terms: object = {}, personalData: object = {}) => ({
+      data: {
+        presigned_acceptance: {
+          acceptance_token: 'acc_1',
+          permalink: 'https://example.com/terms.pdf',
+          ...terms,
+        },
+        presigned_personal_data_auth: {
+          acceptance_token: 'auth_1',
+          permalink: 'https://example.com/personal-data.pdf',
+          ...personalData,
+        },
+      },
+    });
+
+    it('reads both documents with the public key and never the private one', async () => {
+      const { http, gateway } = gatewayAnswering(json(200, merchant()));
+
+      await expect(gateway.getAcceptance()).resolves.toEqual(ok(anAcceptance()));
+
+      expect(http).toHaveBeenCalledTimes(1);
+      const [url, init] = http.mock.calls[0]!;
+      expect(url).toBe('https://sandbox.example.co/v1/merchants/info');
+      expect(init?.headers).toEqual({ 'x-merchant-public-key': 'pub_test_merchant' });
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('accepts a token of 512 characters', async () => {
+      const token = 'a'.repeat(512);
+      const { gateway } = gatewayAnswering(json(200, merchant({ acceptance_token: token })));
+      await expect(gateway.getAcceptance()).resolves.toMatchObject({
+        value: { terms: { token } },
+      });
+    });
+
+    const unexpected = 'acceptance read answered unexpectedly';
+    const unreachable = 'acceptance read failed: gateway unreachable or timed out';
+    it.each<[string, Response | Error, string]>([
+      ['a network failure', new TypeError('fetch failed'), unreachable],
+      ['a timeout', new DOMException('timed out', 'TimeoutError'), unreachable],
+      ['a 401', json(401, { error: settings.publicKey }), 'acceptance read rejected (401)'],
+      ['a 422', json(422, { error: settings.publicKey }), 'acceptance read rejected (422)'],
+      ['a missing document', json(200, { data: { presigned_acceptance: {} } }), unexpected],
+      ['a missing token', json(200, merchant({ acceptance_token: undefined })), unexpected],
+      ['an empty token', json(200, merchant({}, { acceptance_token: '' })), unexpected],
+      ['a long token', json(200, merchant({ acceptance_token: 'a'.repeat(513) })), unexpected],
+      ['an http link', json(200, merchant({}, { permalink: 'http://example.com' })), unexpected],
+      ['a broken link', json(200, merchant({ permalink: 'terms.pdf' })), unexpected],
+      ['a missing link', json(200, merchant({ permalink: undefined })), unexpected],
+      ['a body that is not JSON', new Response('oops'), unexpected],
+    ])('turns %s into a gateway error without content', async (_, answer, reason) => {
+      const { gateway } = gatewayAnswering(answer);
+      await expect(gateway.getAcceptance()).resolves.toEqual(err(gatewayError(reason)));
+    });
+  });
+
   describe('charge', () => {
     it('sends one signed request authenticated with the private key', async () => {
       const { http, gateway } = gatewayAnswering(

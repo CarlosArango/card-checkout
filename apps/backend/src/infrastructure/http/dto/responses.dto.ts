@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type {
+  AcceptanceDocumentResponse,
+  AcceptanceResponse,
   CustomerResponse,
   DeliveryResponse,
   DeliveryStatus,
@@ -22,6 +24,18 @@ export class ProductResponseDto implements ProductResponse {
 export class ProductDetailResponseDto extends ProductResponseDto implements ProductDetailResponse {
   @ApiProperty({ description: 'COP cents', example: 250000 }) baseFeeInCents!: number;
   @ApiProperty({ description: 'COP cents', example: 800000 }) deliveryFeeInCents!: number;
+  @ApiProperty({ description: 'Total to pay for one unit, in COP cents', example: 16040000 })
+  totalInCents!: number;
+}
+
+export class AcceptanceDocumentResponseDto implements AcceptanceDocumentResponse {
+  @ApiProperty({ example: 'acc_test_example' }) token!: string;
+  @ApiProperty({ example: 'https://example.com/terms' }) url!: string;
+}
+
+export class AcceptanceResponseDto implements AcceptanceResponse {
+  @ApiProperty() terms!: AcceptanceDocumentResponseDto;
+  @ApiProperty() personalData!: AcceptanceDocumentResponseDto;
 }
 
 export class TransactionResponseDto implements TransactionResponse {

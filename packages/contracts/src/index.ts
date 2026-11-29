@@ -14,6 +14,7 @@ export type ProductResponse = {
 export type ProductDetailResponse = ProductResponse & {
   baseFeeInCents: number;
   deliveryFeeInCents: number;
+  totalInCents: number;
 };
 
 export type CustomerDetails = {
@@ -48,6 +49,14 @@ export type CreateTransactionRequest = {
   acceptanceToken: string;
   personalDataAuthToken: string;
   installments: number;
+};
+
+export type AcceptanceDocumentResponse = { token: string; url: string };
+
+/** The documents a customer accepts before paying; their tokens go in `POST /transactions`. */
+export type AcceptanceResponse = {
+  terms: AcceptanceDocumentResponse;
+  personalData: AcceptanceDocumentResponse;
 };
 
 export type TransactionResponse = {

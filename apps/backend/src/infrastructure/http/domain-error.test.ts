@@ -25,6 +25,7 @@ describe('toHttpException', () => {
       409,
       'Cannot change status from APPROVED to DECLINED',
     ],
+    [gatewayError('timeout'), 502, 'The payment gateway is not available'],
   ])('maps %o to %i with its code', (error, status, message) => {
     const exception = toHttpException(error);
     expect(exception.getStatus()).toBe(status);
@@ -33,17 +34,11 @@ describe('toHttpException', () => {
     );
   });
 
-  it.each<DomainError>([idempotencyKeyTaken('key-1'), gatewayError('timeout')])(
-    'maps %o to a generic 500',
-    (error) => {
-      const exception = toHttpException(error);
-      expect(exception.getStatus()).toBe(500);
-      expect(exception.getResponse()).toEqual({
-        statusCode: 500,
-        message: 'Internal Server Error',
-      });
-    },
-  );
+  it('maps a taken idempotency key to a generic 500', () => {
+    const exception = toHttpException(idempotencyKeyTaken('key-1'));
+    expect(exception.getStatus()).toBe(500);
+    expect(exception.getResponse()).toEqual({ statusCode: 500, message: 'Internal Server Error' });
+  });
 });
 
 describe('unwrap', () => {

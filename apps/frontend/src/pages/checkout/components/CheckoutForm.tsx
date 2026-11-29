@@ -65,6 +65,7 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
   const [details, setDetails] = useState(checkout.details);
   const [failure, setFailure] = useState<TokenizeFailure | null>(null);
   const [cardNeededAgain] = useState(checkout.submitted?.productId === productId);
+  const [unconfirmed] = useState(checkout.attempt?.productId === productId);
   const formRef = useRef<HTMLFormElement>(null);
   // A ref, because state would update too late to stop a fast second submit.
   const pending = useRef<AbortController | null>(null);
@@ -128,7 +129,12 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
 
   return (
     <form ref={formRef} id={id} noValidate onSubmit={onSubmit} className="flex flex-col gap-8">
-      {cardNeededAgain && (
+      {unconfirmed && (
+        <Alert title="We couldn't confirm your last payment">
+          Enter your card again to check it. You won't be charged twice.
+        </Alert>
+      )}
+      {cardNeededAgain && !unconfirmed && (
         <Alert title="Enter your card again">
           For your security we don't keep your card. Your delivery details are still here.
         </Alert>

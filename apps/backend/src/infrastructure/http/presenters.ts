@@ -1,4 +1,5 @@
 import type {
+  AcceptanceResponse,
   CustomerResponse,
   DeliveryResponse,
   ProductDetailResponse,
@@ -7,6 +8,7 @@ import type {
 } from '@card-checkout/contracts';
 import type { ProductWithFees } from '../../application/use-cases/get-product';
 import type { Customer } from '../../domain/customer/customer';
+import type { Acceptance } from '../../domain/payment/payment-gateway.port';
 import type { Delivery } from '../../domain/delivery/delivery';
 import type { Product } from '../../domain/product/product';
 import type { Transaction } from '../../domain/transaction/transaction';
@@ -24,6 +26,12 @@ export const toProductDetailResponse = (p: ProductWithFees): ProductDetailRespon
   ...toProductResponse(p),
   baseFeeInCents: p.baseFeeInCents,
   deliveryFeeInCents: p.deliveryFeeInCents,
+  totalInCents: p.totalInCents,
+});
+
+export const toAcceptanceResponse = ({ terms, personalData }: Acceptance): AcceptanceResponse => ({
+  terms: { token: terms.token, url: terms.url },
+  personalData: { token: personalData.token, url: personalData.url },
 });
 
 export const toTransactionResponse = (t: Transaction): TransactionResponse => ({

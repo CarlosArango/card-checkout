@@ -12,6 +12,7 @@ The API SHALL serve these routes under `/api/v1`:
 
 - `GET /products`;
 - `GET /products/:id`;
+- `GET /acceptance`;
 - `POST /transactions`;
 - `GET /transactions/:id`;
 - `GET /customers/:id`;
@@ -27,7 +28,7 @@ Each SHALL return JSON shaped as the shared contract types. Money SHALL always b
 #### Scenario: Get a product
 
 - **WHEN** a client requests `GET /api/v1/products/:id` for an existing product
-- **THEN** the response is 200 with the product, the base fee and the delivery fee
+- **THEN** the response is 200 with the product, the base fee, the delivery fee and the total
 
 #### Scenario: Create a transaction
 
@@ -39,14 +40,20 @@ Each SHALL return JSON shaped as the shared contract types. Money SHALL always b
 - **WHEN** a client requests an existing transaction, customer or delivery by id
 - **THEN** the response is 200 with that resource
 
+#### Scenario: Get the acceptance documents
+
+- **WHEN** a client requests `GET /api/v1/acceptance`
+- **THEN** the response is 200 with the terms and the personal-data documents, each with its token and `https` link
+
 ### Requirement: Domain errors map to HTTP status codes
 
-A failed request SHALL return the status code for its error, with a JSON body holding the status code, a human-readable message and a machine-readable `code` equal to the error type:
+A failed request SHALL return its error's status code, with a JSON body holding the status code, a human-readable message and a `code` equal to the error type:
 
 - `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound` and `DeliveryNotFound` map to 404;
-- `InsufficientStock` and `InvalidStatusTransition` map to 409.
+- `InsufficientStock` and `InvalidStatusTransition` map to 409;
+- `GatewayError` maps to 502.
 
-An unexpected failure SHALL return 500 with a generic message and no internal details.
+An unexpected failure SHALL return 500. Neither 500 nor 502 SHALL include internal or gateway details.
 
 #### Scenario: Unknown resource
 
@@ -62,6 +69,11 @@ An unexpected failure SHALL return 500 with a generic message and no internal de
 
 - **WHEN** handling a request throws an unexpected error
 - **THEN** the response is 500 and the body contains no stack trace, SQL or error details
+
+#### Scenario: Gateway failure while getting the documents
+
+- **WHEN** a client requests the acceptance documents and the gateway fails
+- **THEN** the response is 502 with code `GatewayError` and no gateway details
 
 ### Requirement: Requests are validated at the boundary
 
@@ -120,7 +132,7 @@ The API SHALL serve an interactive OpenAPI UI at `/api/docs` and the OpenAPI JSO
 #### Scenario: OpenAPI document
 
 - **WHEN** a client requests `/api/docs-json`
-- **THEN** the response is an OpenAPI document listing all six routes and the `Idempotency-Key` header
+- **THEN** the response is an OpenAPI document listing all seven routes and the `Idempotency-Key` header
 
 ### Requirement: Responses carry security headers and restricted CORS
 
@@ -167,7 +179,7 @@ The API SHALL read its configuration from environment variables and SHALL refuse
 
 ### Requirement: Purchases carry both acceptance tokens
 
-`POST /transactions` SHALL require `acceptanceToken` (terms) and `personalDataAuthToken` (personal-data authorization), each a non-empty string of at most 512 characters. Both SHALL be forwarded to the gateway and SHALL never be stored or returned.
+`POST /transactions` SHALL require `acceptanceToken` (terms) and `personalDataAuthToken` (personal-data authorization), each a non-empty string of at most 512 characters. Both SHALL be forwarded to the gateway and SHALL never be stored or included in a transaction response or an error.
 
 #### Scenario: Missing personal-data authorization
 

@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   ConflictException,
   HttpException,
   InternalServerErrorException,
@@ -38,8 +39,14 @@ export const toHttpException = (error: DomainError): HttpException => {
       return conflict(`Not enough stock for ${error.requested} unit(s)`, error.type);
     case 'InvalidStatusTransition':
       return conflict(`Cannot change status from ${error.from} to ${error.to}`, error.type);
-    case 'IdempotencyKeyTaken':
     case 'GatewayError':
+      return new BadGatewayException({
+        statusCode: 502,
+        error: 'Bad Gateway',
+        message: 'The payment gateway is not available',
+        code: error.type,
+      } satisfies ErrorResponse);
+    case 'IdempotencyKeyTaken':
       return new InternalServerErrorException();
   }
 };

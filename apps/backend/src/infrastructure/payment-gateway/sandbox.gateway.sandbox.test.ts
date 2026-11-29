@@ -26,19 +26,11 @@ live('SandboxPaymentGateway against the live sandbox', () => {
   const settings = enabled ? sandboxSettings() : undefined;
 
   const acceptanceTokens = async () => {
-    const merchant = await getJson<
-      Data<{
-        presigned_acceptance: { acceptance_token: string };
-        presigned_personal_data_auth: { acceptance_token: string };
-      }>
-    >(
-      await fetch(`${settings!.apiUrl}/merchants/info`, {
-        headers: { 'x-merchant-public-key': settings!.publicKey },
-      }),
-    );
+    const acceptance = await new SandboxPaymentGateway(settings!).getAcceptance();
+    if (!acceptance.ok) throw new Error(acceptance.error.reason);
     return {
-      acceptanceToken: merchant.data.presigned_acceptance.acceptance_token,
-      personalDataAuthToken: merchant.data.presigned_personal_data_auth.acceptance_token,
+      acceptanceToken: acceptance.value.terms.token,
+      personalDataAuthToken: acceptance.value.personalData.token,
     };
   };
 

@@ -97,18 +97,19 @@ src/
   domain/             pure functions: luhn.ts, detectBrand.ts, expiry.ts, money.ts
   infrastructure/
     api/baseApi.ts    createApi + fetchBaseQuery (base URL, 10 s timeout, tagTypes)
+    api/createTransaction.ts  POST /transactions as plain fetch; its result is recorded, refused or unknown
     api/uiError.ts    toUiError: RTK Query error → UiError kind
     storage/          checkoutSlice persistence (versioned key, validated on read)
     payment-gateway/  card tokenizers (fake, sandbox), build-time mode check, TokenizerContext
   state/checkout/     checkoutSlice (the only client slice, persisted)
   design-system/
     tokens/tokens.css Tailwind @theme, a single layer of semantic tokens
-    components/       Button, IconButton, Chip, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, ProductImage, CardBrandLogo
+    components/       Button, IconButton, Chip, Checkbox, Input, Field, Modal, Backdrop, Skeleton, Spinner, Alert, Badge, Price, ProductImage, CardBrandLogo
     hooks/            useFocusTrap, useDelayedFlag, useInertOutside
   pages/
     catalog/              CatalogPage (the store) + api.ts (listProducts) + tests
     product/              ProductPage + api.ts (getProduct) + tests
-    checkout/             CheckoutFlow (holds the card token), CheckoutPage (modal) and SummaryPage (backdrop) + components/ hooks/ validation/
+    checkout/             CheckoutFlow (holds the card token), CheckoutPage (modal) and SummaryPage (backdrop) + api.ts (getAcceptance) + components/ hooks/ validation/
     not-found/            NotFoundPage
     transaction-status/   TransactionStatusPage + hooks/useTransactionPolling + api.ts (getTransaction)
 ```
@@ -123,9 +124,9 @@ src/
 
 - **RTK Query** owns server state: cache, polling and tag invalidation.
   - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
-  - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
-  - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. `POST /transactions` then invalidates `Product` with `baseApi.util.invalidateTags`.
-- **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `transactionId` and `idempotencyKey` arrive with the summary.
+  - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5). Invalidations apply at once (`invalidationBehavior: 'immediately'`), even while a poll is in flight.
+  - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. The status page that follows `POST /transactions` invalidates `Product` with `baseApi.util.invalidateTags`, and the summary does when the purchase is refused.
+- **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `attempt` (`productId` and `idempotencyKey`) is saved before a payment is sent and cleared once the API answers it, so a retry, even after a refresh, can't charge twice. `transactionId` is the last recorded payment: seeing it approved clears everything saved, except an attempt still unanswered.
 - **Card number, CVC and card token NEVER enter Redux or storage.** Number, CVC, expiry and holder live in the form's local state, cleared on tokenization and dropped on unmount. The token lives in `CheckoutFlow`'s state (a layout route), tied to its product: a refresh, leaving the checkout or going back to the form discards it, and the form asks for the card again.
 - Rehydration validates shape and version; on mismatch the state is discarded.
 - Redux devtools are disabled in production.
@@ -147,16 +148,12 @@ A guard redirects when the previous step's data is missing.
 
 ### Status polling (step 4)
 
-```ts
-const [interval, setInterval] = useState(2000);
-const { data } = useGetTransactionQuery(id, { pollingInterval: interval });
-useEffect(() => {
-  if (data && data.status !== 'PENDING') setInterval(0);
-}, [data]);
-```
+`useTransactionPolling` reads the transaction every 2 s while it is PENDING, and every 5 s after the first 30, when a non-blocking delay message appears.
 
-- After a refresh, `transactionId` comes from the slice and polling resumes on its own.
-- After ~30 s a non-blocking delay message is shown.
+- The id is in the URL, so polling resumes on its own after a refresh.
+- A failed poll keeps the last answer. Only a failed first load shows an error, and a 404 or 400 stops.
+- Each status change invalidates `Product`, so the product page never starts from old stock.
+- An approved purchase clears the saved details, if it is this browser's last payment.
 
 ### Build-time constants and tests
 
@@ -186,7 +183,7 @@ src/
   shared/errors.ts          DomainError union
   domain/{product,customer,delivery,transaction}/   entities + repository ports
   domain/payment/payment-gateway.port.ts
-  application/use-cases/    list-products, get-product, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
+  application/use-cases/    list-products, get-product, get-acceptance, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
@@ -201,18 +198,20 @@ src/
 | -------------------------------------------------------------------------------- | ------ |
 | `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
+| `GatewayError` (only `GET /acceptance`)                                          | 502    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
 
 `PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
 
-`GatewayError` never reaches HTTP: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
+`GatewayError` reaches HTTP only from `GET /acceptance`, as a 502: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
 | Method | Path                | Notes                                                                                                                                                                 |
 | ------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/products`         | list with stock                                                                                                                                                       |
-| GET    | `/products/:id`     | includes `baseFeeInCents` and `deliveryFeeInCents` to show the summary before paying                                                                                  |
+| GET    | `/products/:id`     | includes both fees and `totalInCents` for one unit, so the summary computes nothing                                                                                   |
+| GET    | `/acceptance`       | the terms and personal-data documents: token and link of each, from the gateway; 502 when it fails                                                                    |
 | POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, personalDataAuthToken, installments }` |
 | GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                                            |
 | GET    | `/customers/:id`    |                                                                                                                                                                       |
@@ -225,7 +224,7 @@ src/
 3. Charge the gateway with the private key and the integrity signature.
 4. If the gateway declines, the transaction becomes DECLINED; if the charge fails (rejected request or unreachable gateway), it becomes ERROR. Both release stock, and the transaction is returned with that status (not as a 502) so the client lands on a final state. If the gateway answers PENDING, the gateway id is stored and `GET /transactions/:id` syncs it later; a failed status query keeps it PENDING so polling continues.
 5. Response: `{ id, reference, status, totalInCents, … }`.
-6. A repeated request with the same `Idempotency-Key` returns the existing transaction; this covers a refresh mid-payment.
+6. A repeated request with the same `Idempotency-Key` returns the existing transaction. The key is looked up before recording, and again if recording finds no stock: an overlapping first attempt may have taken the last unit.
 
 **On APPROVED** (at charge or sync): reserved stock is confirmed and the delivery becomes ASSIGNED. On DECLINED or ERROR, stock is released and the delivery is cancelled.
 
@@ -250,14 +249,14 @@ src/
 
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
-1. **Frontend:** on the summary, gets two acceptance tokens from the merchant's public endpoint with the public key: the terms acceptance token and the personal-data authorization token. They expire, so they are fetched right before paying. It shows both links.
+1. **Backend:** `GET /acceptance` gets two acceptance tokens with the public key: the terms acceptance token and the personal-data authorization token. The browser can't make this call, because the gateway's endpoint answers the CORS preflight for its required header without CORS headers. The frontend asks for them when the summary opens, because they expire, and shows both links.
 2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 
 **Sandbox adapter (`SandboxPaymentGateway`):**
 
-- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
+- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, and `GET /merchants/info` with `x-merchant-public-key: <public key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
 - **Status mapping:** `PENDING`, `APPROVED`, `DECLINED` and `ERROR` map one to one, `VOIDED` maps to DECLINED, and anything else is a `GatewayError`.
 - **Errors:** network failures, timeouts, non-2xx answers and unexpected bodies become a `GatewayError` with a fixed reason plus the HTTP status. Reasons never include request or response bodies, so the card token and keys can't leak.
 - **Sandbox-only guard:** with `PAYMENT_GATEWAY=sandbox`, the API refuses to start unless `PAYMENT_API_URL` is `https` on a `sandbox.*` host and the keys carry the test prefixes (`pub_test_`, `prv_test_`, `test_integrity_`). Production keys or URLs can't be configured by mistake.

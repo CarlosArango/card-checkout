@@ -59,6 +59,24 @@ pnpm --filter @card-checkout/frontend build     # writes apps/frontend/dist
 
 The frontend reads `VITE_API_URL` from the repository root `.env` (copy it from `.env.example`: `http://localhost:3000/api/v1`) and the build fails without it. Start the API first: the store at `/` lists its products, and each one opens at `/products/:id`.
 
+### Buying a product
+
+1. **Product** (`/products/:id`): Pay with card opens the checkout over the page.
+2. **Card and delivery** (`/products/:id/checkout`): the browser turns the card into a token. The number and CVC never reach this API, Redux or storage.
+3. **Summary** (`/products/:id/checkout/summary`): the amounts, as the API calculates them, and the two documents to accept. Their links and tokens come from `GET /api/v1/acceptance`, because the gateway doesn't let a browser ask for them.
+4. **Status** (`/transactions/:id`): follows the payment until it is final.
+5. **Back to the product**, with its updated stock.
+
+Each payment's `Idempotency-Key` is saved before sending it, and used again until the API answers, even after a refresh. So paying again after a lost connection never charges twice.
+
+In `fake` mode, try these cards with any future expiry and any CVC:
+
+| Card                  | Result                             |
+| --------------------- | ---------------------------------- |
+| `4242 4242 4242 4242` | Approved                           |
+| `4111 1111 1111 1111` | Declined, and the stock comes back |
+| `5555 5555 5555 4444` | Error, and the stock comes back    |
+
 ## Checks
 
 The same commands run in CI on every pull request and push to `main`.

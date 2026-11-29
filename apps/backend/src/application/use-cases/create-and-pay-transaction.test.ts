@@ -131,6 +131,15 @@ describe('CreateAndPayTransaction', () => {
     expect(gateway.charge).not.toHaveBeenCalled();
   });
 
+  it('returns the transaction that took the last unit with the same key', async () => {
+    const { useCase, transactions, gateway } = setup();
+    const winner = aTransaction({ id: 't-winner' });
+    transactions.findByIdempotencyKey.mockResolvedValueOnce(null).mockResolvedValueOnce(winner);
+    transactions.createPending.mockResolvedValue(err(insufficientStock('p1', 1)));
+    expect(await useCase.execute(input)).toEqual(ok(winner));
+    expect(gateway.charge).not.toHaveBeenCalled();
+  });
+
   it('fails loudly if the key is taken but the transaction cannot be read', async () => {
     const { useCase, transactions } = setup();
     transactions.createPending.mockResolvedValue(err(idempotencyKeyTaken('key-1')));
