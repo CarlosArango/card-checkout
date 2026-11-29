@@ -13,8 +13,14 @@ export type CheckoutDetails = {
 
 export type SubmittedCheckout = { productId: string; brand: CardBrand; last4: string };
 
+/** A payment that was sent and not answered yet; its key is reused until it is. */
+export type PaymentAttempt = { productId: string; idempotencyKey: string };
+
 export type CheckoutState = {
   details: CheckoutDetails;
   installments: number;
   submitted: SubmittedCheckout | null;
+  attempt: PaymentAttempt | null;
+  /** Of this browser's last recorded payment. */
+  transactionId: string | null;
 };

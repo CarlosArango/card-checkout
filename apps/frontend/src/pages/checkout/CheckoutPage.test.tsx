@@ -225,6 +225,8 @@ describe('submit', () => {
       },
       installments: 3,
       submitted: { productId: headphones.id, brand: 'VISA', last4: '4242' },
+      attempt: null,
+      transactionId: null,
     });
   });
 

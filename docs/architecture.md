@@ -125,7 +125,7 @@ src/
   - `listProducts` → `providesTags: Product/LIST`; `getProduct` → `providesTags: Product/<id>`.
   - Both pages query with `refetchOnMountOrArgChange: true`, so opening a page always shows fresh stock (step 5).
   - Requests that carry card data or the card token are plain `fetch` calls, never RTK Query: its arguments ride in dispatched actions and its results are stored. `POST /transactions` then invalidates `Product` with `baseApi.util.invalidateTags`.
-- **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `transactionId` and `idempotencyKey` arrive with the summary.
+- **`checkoutSlice`**, persisted to localStorage, stores: contact and delivery details, installments, and once submitted the `productId`, card brand and last 4 digits. The URL is the step. `attempt` (`productId` and `idempotencyKey`) is saved before a payment is sent and cleared once the API answers it, so a retry, even after a refresh, can't charge twice. `transactionId` is the last recorded payment: seeing it approved clears everything saved, except an attempt still unanswered.
 - **Card number, CVC and card token NEVER enter Redux or storage.** Number, CVC, expiry and holder live in the form's local state, cleared on tokenization and dropped on unmount. The token lives in `CheckoutFlow`'s state (a layout route), tied to its product: a refresh, leaving the checkout or going back to the form discards it, and the form asks for the card again.
 - Rehydration validates shape and version; on mismatch the state is discarded.
 - Redux devtools are disabled in production.
