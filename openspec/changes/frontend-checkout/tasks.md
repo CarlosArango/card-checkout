@@ -10,7 +10,7 @@
 
 - [x] 2.1 Write `luhn` and `detectBrand` in `src/domain/`, with tests for every brand range, its edges, and partial numbers. Verify: the tests pass.
 - [x] 2.2 Write the expiry rules and the card number and expiry formatters, with tests for the current, previous and invalid months with a fixed clock, typing and pasting. Verify: the tests pass.
-- [ ] 2.3 Write the card and delivery validators in `pages/checkout/validation/`, with a test per accepted and rejected edge of each rule in the checkout spec. Verify: the tests pass, and each delivery limit equals the one in `create-transaction.dto.ts`.
+- [x] 2.3 Write the card and delivery validators in `pages/checkout/validation/`, with a test per accepted and rejected edge of each rule in the checkout spec. Verify: the tests pass, and each delivery limit equals the one in `create-transaction.dto.ts`.
 
 ## 3. Tokenization
 
