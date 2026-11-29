@@ -14,9 +14,9 @@
 
 ## 3. Tokenization
 
-- [ ] 3.1 Write the fake tokenizer and the `TokenizeCard` types, with a test that the token matches the backend's pattern and that no request is made. Verify: the tests pass.
-- [ ] 3.2 Write the sandbox tokenizer, with a stubbed `fetch`, a generated key pair and invented fixtures: one test per card-tokenization scenario. Verify: the tests pass in the `node` environment.
-- [ ] 3.3 Write the selection by `__PAYMENT__` with the dynamic import, the tokenizer context, and the `renderApp` option. Update the architecture's gateway section (encrypted tokenization, both modes, acceptance tokens fetched at the summary). Verify: tests cover both modes and a failed import, and the default build's assets contain no `jose` code in the entry chunk.
+- [x] 3.1 Write the fake tokenizer and the `TokenizeCard` types, with a test that the token matches the backend's pattern and that no request is made. Verify: the tests pass.
+- [x] 3.2 Write the sandbox tokenizer, with a stubbed `fetch`, a generated key pair and invented fixtures: one test per card-tokenization scenario. Verify: the tests pass in the `node` environment.
+- [x] 3.3 Write the selection by `__PAYMENT__` with the dynamic import, the tokenizer context, and the `renderApp` option. Update the architecture's gateway section (encrypted tokenization, both modes, acceptance tokens fetched at the summary). Verify: tests cover both modes and a failed import, and the default build's assets contain no `jose` code in the entry chunk.
 
 ## 4. State and persistence
 
