@@ -33,6 +33,8 @@ export const detail = (product: ProductResponse): ProductDetailResponse => ({
   ...product,
   baseFeeInCents: 250000,
   deliveryFeeInCents: 800000,
+  // Not the sum of the others, so a test notices if the browser adds them.
+  totalInCents: product.priceInCents + 1050100,
 });
 
 /** Normalizes the non-breaking space `Intl` puts in currency text. */

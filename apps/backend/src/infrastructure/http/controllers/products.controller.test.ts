@@ -22,11 +22,11 @@ describe('products routes', () => {
     expect(body).toHaveLength(SEED_PRODUCTS.length);
   });
 
-  it('gets a product with the fees', async () => {
+  it('gets a product with the fees and the total', async () => {
     const product = SEED_PRODUCTS[0]!;
     await http(app)
       .get(`/api/v1/products/${product.id}`)
-      .expect(200, { ...product, ...fees });
+      .expect(200, { ...product, ...fees, totalInCents: product.priceInCents + 1050000 });
   });
 
   it('answers 404 with the error code for an unknown product', async () => {

@@ -22,6 +22,8 @@ export class ProductResponseDto implements ProductResponse {
 export class ProductDetailResponseDto extends ProductResponseDto implements ProductDetailResponse {
   @ApiProperty({ description: 'COP cents', example: 250000 }) baseFeeInCents!: number;
   @ApiProperty({ description: 'COP cents', example: 800000 }) deliveryFeeInCents!: number;
+  @ApiProperty({ description: 'Total to pay for one unit, in COP cents', example: 16040000 })
+  totalInCents!: number;
 }
 
 export class TransactionResponseDto implements TransactionResponse {

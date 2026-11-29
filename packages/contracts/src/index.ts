@@ -14,6 +14,7 @@ export type ProductResponse = {
 export type ProductDetailResponse = ProductResponse & {
   baseFeeInCents: number;
   deliveryFeeInCents: number;
+  totalInCents: number;
 };
 
 export type CustomerDetails = {

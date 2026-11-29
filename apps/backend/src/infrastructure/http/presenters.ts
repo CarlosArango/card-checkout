@@ -24,6 +24,7 @@ export const toProductDetailResponse = (p: ProductWithFees): ProductDetailRespon
   ...toProductResponse(p),
   baseFeeInCents: p.baseFeeInCents,
   deliveryFeeInCents: p.deliveryFeeInCents,
+  totalInCents: p.totalInCents,
 });
 
 export const toTransactionResponse = (t: Transaction): TransactionResponse => ({
