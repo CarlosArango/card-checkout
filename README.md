@@ -96,29 +96,29 @@ The infrastructure lives in `infra/` (AWS CDK, `us-east-1`). See [the architectu
 
 ### One-time setup
 
-With AWS credentials for the account in your shell (every CDK command synthesizes both stacks, so it needs the frontend build first):
+You need the dependencies installed, a root `.env` (copied from `.env.example`), and AWS credentials for the account in your shell: an administrator identity, not the root user. Every CDK command synthesizes both stacks, so it needs the frontend build first and the three `-c` values. In `fake` mode nothing calls the sandbox, so `https://sandbox.example.com/v1` works as the base URL.
 
 ```bash
 pnpm --filter @card-checkout/frontend build
 ```
 
 ```bash
-pnpm --filter @card-checkout/infra exec cdk bootstrap aws://<account-id>/us-east-1
+pnpm --filter @card-checkout/infra run bootstrap aws://<account-id>/us-east-1 -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
 ```
 
 ```bash
-pnpm --filter @card-checkout/infra deploy:oidc -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
+pnpm --filter @card-checkout/infra run deploy:oidc -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
 ```
 
-The last command prints `DeployRoleArn`. In the repository's **Settings → Secrets and variables → Actions**, set these. The repository is public, so the sandbox URL and the email are secrets: they stay out of the workflow logs.
+The last command prints `DeployRoleArn`. In the repository's **Settings → Secrets and variables → Actions**, set these, with `AWS_DEPLOY_ROLE_ARN` last: from then on, every push to `main` that passes CI deploys. The repository is public, so the sandbox URL and the email are secrets: they stay out of the workflow logs.
 
 | Name                  | Kind     | Value                                                            |
 | --------------------- | -------- | ---------------------------------------------------------------- |
-| `AWS_DEPLOY_ROLE_ARN` | Variable | The `DeployRoleArn` output; the Deploy workflow skips without it |
 | `PAYMENT_GATEWAY`     | Variable | `fake` (default) or `sandbox` once the parameters below exist    |
-| `PAYMENT_API_URL`     | Secret   | The gateway sandbox base URL (`https://sandbox.<domain>/v1`)     |
+| `PAYMENT_API_URL`     | Secret   | The gateway sandbox base URL, or the placeholder in `fake` mode  |
 | `PAYMENT_PUBLIC_KEY`  | Secret   | The sandbox public key, for the frontend build (`sandbox` only)  |
 | `BUDGET_EMAIL`        | Secret   | Where the monthly budget alert goes                              |
+| `AWS_DEPLOY_ROLE_ARN` | Variable | The `DeployRoleArn` output; the Deploy workflow skips without it |
 
 To use the real sandbox, store the sandbox keys as SSM parameters (SecureString) and set `PAYMENT_GATEWAY=sandbox`:
 
@@ -153,7 +153,7 @@ pnpm --filter @card-checkout/frontend build && pnpm --filter @card-checkout/infr
 ### Tearing down
 
 ```bash
-pnpm --filter @card-checkout/infra destroy -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
+pnpm --filter @card-checkout/infra run destroy -c paymentGateway=fake -c paymentApiUrl=<sandbox base URL> -c budgetEmail=<email>
 ```
 
 This deletes the database, the bucket and everything else in `CardCheckoutStack`. The OIDC stack and the SSM parameters stay until you remove them.

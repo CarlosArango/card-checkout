@@ -6,6 +6,7 @@
     "build": "tsc -p tsconfig.build.json",
     "bundle": "pnpm --filter @card-checkout/backend build && node scripts/bundle.mjs",
     "synth": "pnpm bundle && pnpm build && cdk synth --quiet",
+    "bootstrap": "pnpm bundle && pnpm build && cdk bootstrap",
     "deploy": "pnpm bundle && pnpm build && cdk deploy CardCheckoutStack --require-approval never",
     "deploy:oidc": "pnpm bundle && pnpm build && cdk deploy CardCheckoutGithubOidc",
     "destroy": "pnpm bundle && pnpm build && cdk destroy CardCheckoutStack",
