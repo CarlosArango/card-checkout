@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { CardCheckoutStack } from '../lib/card-checkout-stack';
-import { GithubOidcStack } from '../lib/github-oidc-stack';
+import { GithubOidcStack, REPOSITORY_SUBJECT } from '../lib/github-oidc-stack';
 
 const stubDir = (file: string): string => {
   const dir = mkdtempSync(join(tmpdir(), 'card-checkout-infra-'));
@@ -33,7 +33,7 @@ export const synthGithubOidc = (): Template => {
   return Template.fromStack(
     new GithubOidcStack(app, 'TestOidc', {
       env: { account: '123456789012', region: 'us-east-1' },
-      repository: 'CarlosArango/card-checkout',
+      repositorySubject: REPOSITORY_SUBJECT,
       branch: 'main',
     }),
   );

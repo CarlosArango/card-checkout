@@ -2,7 +2,7 @@
 
 ## 1. Role trust
 
-- [ ] 1.1 Trust the immutable subject in `GithubOidcStack` through a `repositorySubject` prop, using one shared constant in `bin/app.ts` and the tests, and document in the README where to read the prefix if the repository is recreated. Verify: the updated test asserts the literal subject and fails with the old form
+- [x] 1.1 Trust the immutable subject in `GithubOidcStack` through a `repositorySubject` prop, using one shared constant in `bin/app.ts` and the tests, and document in the README where to read the prefix if the repository is recreated. Verify: the updated test asserts the literal subject and fails with the old form
 
 ## 2. One-time setup
 

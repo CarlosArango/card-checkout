@@ -134,6 +134,12 @@ aws ssm put-parameter --type SecureString --name /card-checkout/payment/private-
 aws ssm put-parameter --type SecureString --name /card-checkout/payment/integrity-secret --value <test_integrity_...>
 ```
 
+If the repository is recreated or renamed, its subject changes: copy the new `sub_claim_prefix`, without `repo:`, into `REPOSITORY_SUBJECT` (`infra/lib/github-oidc-stack.ts`) and run `deploy:oidc` again. To read it:
+
+```bash
+gh api repos/CarlosArango/card-checkout/actions/oidc/customization/sub
+```
+
 ### Deploying
 
 Every push to `main` that passes CI deploys (the **Deploy** workflow can also be run by hand). It builds the frontend with `VITE_API_URL=/api/v1`, bundles the API, runs the migrations and publishes the site. The stack outputs `SiteUrl` (the store) and `ApiDocsUrl` (Swagger).
