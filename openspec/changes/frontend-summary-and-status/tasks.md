@@ -30,7 +30,7 @@
 
 ## 5. Integration checks
 
-- [ ] 5.1 Run the whole suite with coverage (backend against PostgreSQL), lint, format, typecheck, the frontend build and synth. Delete `infra/cdk.context.json` if synth writes it, because it holds the AWS account id. Verify: all pass, coverage stays above 80% and the tree is clean.
+- [x] 5.1 Run the whole suite with coverage (backend against PostgreSQL), lint, format, typecheck, the frontend build and synth. Delete `infra/cdk.context.json` if synth writes it, because it holds the AWS account id. Verify: all pass, coverage stays above 80% and the tree is clean.
 - [ ] 5.2 Run the app against the local API in fake mode at 320, 375 and 1024 px: buy with 4242 (approved), 1111 (declined, then try again) and another card (error); check the stock before and after each; refresh while paying and while pending; Back and Escape while paying; stop the API and pay, then start it and pay again. Verify: each behaves as the spec says, the database has one transaction per purchase, the only console errors are the missing favicon and the failures caused on purpose, and nothing scrolls horizontally.
 - [ ] 5.3 Update the README with the purchase flow, the test cards and `GET /acceptance`. Search the diff for the gateway company's name, also in decoded base64, and for secrets, with a control that proves the search works. Verify: no matches.
 

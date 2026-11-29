@@ -118,12 +118,13 @@ describe('transaction routes', () => {
       await lock.startTransaction();
       await lock.query('SELECT 1 FROM products WHERE id = $1 FOR UPDATE', [product.id]);
       const requests = Promise.all([created(aRequest(), key), created(aRequest(), key)]);
-      for (let waiting = 0; waiting < 2;) {
+      // Not read through the lock's transaction, where PostgreSQL would cache the first answer.
+      for (let tries = 0, waiting = 0; waiting < 2 && tries < 100; tries++) {
         await new Promise((resolve) => setTimeout(resolve, 20));
-        const [row] = (await lock.query(
+        const [row] = await dataSource.query<[{ n: number }]>(
           `SELECT count(*)::int AS n FROM pg_stat_activity
            WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-        )) as [{ n: number }];
+        );
         waiting = row.n;
       }
       await lock.commitTransaction();
