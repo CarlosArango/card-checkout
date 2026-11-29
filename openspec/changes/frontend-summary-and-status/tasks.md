@@ -3,7 +3,7 @@
 ## 1. Backend
 
 - [x] 1.1 Return `totalInCents` from `GetProduct` through `calculateTotals`, in the contract, presenter and DTO. Tests: the catalog scenarios, and the route's body. Verify: the tests pass.
-- [ ] 1.2 In `CreateAndPayTransaction`, look the key up again when recording fails with `InsufficientStock`. Tests: both new payments scenarios with mocked ports, and one against PostgreSQL with two concurrent purchases of the last unit and the same key. Verify: the tests pass, and the concurrent one fails without the change or is shown to be timing-dependent and forced with a lock.
+- [x] 1.2 In `CreateAndPayTransaction`, look the key up again when recording fails with `InsufficientStock`. Tests: both new payments scenarios with mocked ports, and one against PostgreSQL with two concurrent purchases of the last unit and the same key. Verify: the tests pass, and the concurrent one fails without the change or is shown to be timing-dependent and forced with a lock.
 - [ ] 1.3 Add `getAcceptance` to the port and both adapters, pass the public key to the sandbox adapter, and use `getAcceptance` in the opt-in live test. Tests: every payment-gateway scenario, with fixtures invented on `example.com`. Verify: the tests pass.
 - [ ] 1.4 Add `GetAcceptance`, `GET /acceptance`, its contract and DTO, and the 502 mapping. Update the architecture (API table, errors, gateway integration and why the API makes this call). Tests: the http-api scenarios, including the seven documented routes. Verify: the tests pass.
 

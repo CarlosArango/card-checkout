@@ -110,6 +110,32 @@ describe('transaction routes', () => {
       expect(await stockOf(dataSource)).toBe(product.stock - 1);
     });
 
+    it('returns the first purchase to an overlapping retry that finds no stock left', async () => {
+      await dataSource.query('UPDATE products SET stock = 1 WHERE id = $1', [product.id]);
+      const key = randomUUID();
+      // Holding the product row keeps both requests past their key lookup before either records.
+      const lock = dataSource.createQueryRunner();
+      await lock.startTransaction();
+      await lock.query('SELECT 1 FROM products WHERE id = $1 FOR UPDATE', [product.id]);
+      const requests = Promise.all([created(aRequest(), key), created(aRequest(), key)]);
+      for (let waiting = 0; waiting < 2;) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const [row] = (await lock.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        )) as [{ n: number }];
+        waiting = row.n;
+      }
+      await lock.commitTransaction();
+      await lock.release();
+
+      const [first, second] = await requests;
+      expect(second.id).toBe(first.id);
+      expect(gateway.charge).toHaveBeenCalledTimes(1);
+      expect(await countTransactions(dataSource)).toBe(1);
+      expect(await stockOf(dataSource)).toBe(0);
+    });
+
     it('returns the existing transaction for a retried idempotency key', async () => {
       const key = randomUUID();
       const first = await created(aRequest(), key);

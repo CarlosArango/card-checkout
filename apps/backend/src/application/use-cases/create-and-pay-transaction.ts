@@ -61,8 +61,13 @@ export class CreateAndPayTransaction {
       card: { brand: input.card.brand, last4: input.card.last4 },
     });
     if (!created.ok) {
-      if (created.error.type !== 'IdempotencyKeyTaken') return err(created.error);
-      return ok(await this.recordedBy(input.idempotencyKey));
+      const { error } = created;
+      if (error.type === 'IdempotencyKeyTaken') return ok(await this.recordedBy(error.key));
+      // A concurrent request with this key may be the one that took the last unit.
+      const winner =
+        error.type === 'InsufficientStock' &&
+        (await transactions.findByIdempotencyKey(input.idempotencyKey));
+      return winner ? ok(winner) : err(error);
     }
 
     const pending = created.value;
