@@ -8,8 +8,8 @@ import { CheckoutForm } from './components/CheckoutForm';
 
 export function CheckoutPage() {
   const { productId = '' } = useParams();
-  const { soldOut } = useCheckoutOutlet();
-  if (soldOut) return <Navigate to=".." relative="path" replace />;
+  const { product } = useCheckoutOutlet();
+  if (product.stock <= 0) return <Navigate to=".." relative="path" replace />;
   return <CheckoutModal key={productId} productId={productId} />;
 }
 

@@ -1,4 +1,8 @@
-import type { ProductDetailResponse, ProductResponse } from '@card-checkout/contracts';
+import type {
+  AcceptanceResponse,
+  ProductDetailResponse,
+  ProductResponse,
+} from '@card-checkout/contracts';
 
 export const headphones: ProductResponse = {
   id: '3f6c1a52-8b1e-4c7a-9d2e-5a1b7c3e9f01',
@@ -36,6 +40,11 @@ export const detail = (product: ProductResponse): ProductDetailResponse => ({
   // Not the sum of the others, so a test notices if the browser adds them.
   totalInCents: product.priceInCents + 1050100,
 });
+
+export const acceptance: AcceptanceResponse = {
+  terms: { token: 'acc_test', url: 'https://example.com/terms' },
+  personalData: { token: 'auth_test', url: 'https://example.com/personal-data' },
+};
 
 /** Normalizes the non-breaking space `Intl` puts in currency text. */
 export const money = (text: string) => (content: string) => content.replace(/\s/g, ' ') === text;

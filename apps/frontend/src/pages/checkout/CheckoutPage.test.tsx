@@ -5,7 +5,7 @@ import { axe } from 'jest-axe';
 import { baseApi } from '../../infrastructure/api/baseApi';
 import type { TokenizeCard, TokenizeResult } from '../../infrastructure/payment-gateway/tokenizer';
 import { CHECKOUT_KEY, loadCheckout } from '../../infrastructure/storage/checkoutStorage';
-import { detail, headphones, pourOver, weekender } from '../../test/fixtures';
+import { acceptance, detail, headphones, pourOver, weekender } from '../../test/fixtures';
 import { mockApi, ok } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
 
@@ -72,6 +72,7 @@ beforeEach(() => {
     [productPath]: ok(detail(headphones)),
     [`/products/${pourOver.id}`]: ok(detail(pourOver)),
     [`/products/${weekender.id}`]: ok(detail(weekender)),
+    '/acceptance': ok(acceptance),
   });
 });
 afterEach(() => jest.restoreAllMocks());
@@ -336,7 +337,10 @@ describe('refresh', () => {
   });
 
   it('keeps the summary open when the product sells out', async () => {
-    mockApi({ [productPath]: [ok(detail(headphones)), ok(detail({ ...headphones, stock: 0 }))] });
+    mockApi({
+      [productPath]: [ok(detail(headphones)), ok(detail({ ...headphones, stock: 0 }))],
+      '/acceptance': ok(acceptance),
+    });
     const { user, store } = await open();
     await submitValid(user);
     await summary();
