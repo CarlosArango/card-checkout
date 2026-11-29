@@ -20,8 +20,8 @@
 
 ## 4. State and persistence
 
-- [ ] 4.1 Write `checkoutSlice` and `checkoutStorage`, with tests for the reducers, corrupt JSON, an unknown version, wrong types, and storage that throws. Verify: the tests pass.
-- [ ] 4.2 Wire both into `makeStore`, with tests for preloading and for writing only when the slice changes; clear storage between tests in `setup.ts`, only where `localStorage` exists (some tests run in `node`). Update the architecture's state section (slice fields, where the token lives, no RTK Query for calls that carry the token). Verify: the tests pass.
+- [x] 4.1 Write `checkoutSlice` and `checkoutStorage`, with tests for the reducers, corrupt JSON, an unknown version, wrong types, and storage that throws. Verify: the tests pass.
+- [x] 4.2 Wire both into `makeStore`, with tests for preloading and for writing only when the slice changes; clear storage between tests in `setup.ts`, only where `localStorage` exists (some tests run in `node`). Update the architecture's state section (slice fields, where the token lives, no RTK Query for calls that carry the token). Verify: the tests pass.
 
 ## 5. Routes and form
 
