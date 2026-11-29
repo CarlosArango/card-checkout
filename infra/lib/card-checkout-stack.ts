@@ -223,7 +223,7 @@ export class CardCheckoutStack extends Stack {
       budget: {
         budgetType: 'COST',
         timeUnit: 'MONTHLY',
-        budgetLimit: { amount: 10, unit: 'USD' },
+        budgetLimit: { amount: 30, unit: 'USD' },
       },
       notificationsWithSubscribers: [
         {

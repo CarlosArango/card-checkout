@@ -10,7 +10,7 @@
 
 ## 3. Budget
 
-- [ ] 3.1 Raise the budget to USD 30 in the stack and in `docs/architecture.md`. Verify: the updated test asserts USD 30 and 80%
+- [x] 3.1 Raise the budget to USD 30 in the stack and in `docs/architecture.md`. Verify: the updated test asserts USD 30 and 80%
 
 ## 4. Integration
 

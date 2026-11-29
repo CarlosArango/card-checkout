@@ -199,9 +199,9 @@ describe('CardCheckoutStack', () => {
     template.hasResourceProperties('AWS::EC2::Instance', { InstanceType: 't4g.nano' });
   });
 
-  it('alerts by email at 80% of a USD 10 monthly budget', () => {
+  it('alerts by email at 80% of a USD 30 monthly budget', () => {
     template.hasResourceProperties('AWS::Budgets::Budget', {
-      Budget: { BudgetType: 'COST', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 10, Unit: 'USD' } },
+      Budget: { BudgetType: 'COST', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 30, Unit: 'USD' } },
       NotificationsWithSubscribers: [
         {
           Notification: {
