@@ -40,6 +40,9 @@ jobs:
       - run: pnpm --filter @card-checkout/frontend build
         env:
           VITE_API_URL: /api/v1
+          VITE_PAYMENT_GATEWAY: ${{ vars.PAYMENT_GATEWAY || 'fake' }}
+          VITE_PAYMENT_API_URL: ${{ secrets.PAYMENT_API_URL }}
+          VITE_PAYMENT_PUBLIC_KEY: ${{ secrets.PAYMENT_PUBLIC_KEY }}
       - run: >-
           pnpm --filter @card-checkout/infra run deploy
           -c paymentGateway="$PAYMENT_GATEWAY"

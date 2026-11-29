@@ -300,6 +300,9 @@ catalogs:
     jest-environment-jsdom:
       specifier: 30.5.2
       version: 30.5.2
+    jose:
+      specifier: 6.2.18
+      version: 6.2.18
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -468,6 +471,9 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.15.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.18
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -3001,6 +3007,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jose@6.2.18:
+    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -6773,6 +6782,8 @@ snapshots:
       - ts-node
 
   jiti@2.7.0: {}
+
+  jose@6.2.18: {}
 
   js-tokens@4.0.0: {}
 

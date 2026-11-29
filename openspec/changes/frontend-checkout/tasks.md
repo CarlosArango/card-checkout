@@ -2,9 +2,9 @@
 
 ## 1. Setup and gateway mode
 
-- [ ] 1.1 Add `jose` 6.2.18 to the catalog and the frontend dependencies, with a ts-jest smoke test in the `node` environment that encrypts and decrypts with a generated RSA key. Verify: the test passes and `pnpm install --frozen-lockfile` succeeds. If `jose` doesn't load under ts-jest, stop and ask.
-- [ ] 1.2 Write `paymentConfig` with a test per local-dev-environment scenario, including that errors never contain the values. Call it from `vite.config.ts`, define `__PAYMENT__`, declare it and set it in Jest. Add `VITE_PAYMENT_GATEWAY=fake` to `.env.example`, and document the mode in the README and in the architecture's variable list. Verify: the tests pass; `build` passes by default and fails naming the variable with `VITE_PAYMENT_GATEWAY=live`.
-- [ ] 1.3 In `deploy.yml`, build the frontend with `VITE_PAYMENT_GATEWAY` from the same expression as the API, `VITE_PAYMENT_API_URL` from the existing `PAYMENT_API_URL` secret (the one behind the CSP) and `VITE_PAYMENT_PUBLIC_KEY` from a new secret. Add an infra test that reads the workflow file and compares both expressions, and the new `PAYMENT_PUBLIC_KEY` secret to the README table. Verify: the infra tests pass.
+- [x] 1.1 Add `jose` 6.2.18 to the catalog and the frontend dependencies, with a ts-jest smoke test in the `node` environment that encrypts and decrypts with a generated RSA key. Verify: the test passes and `pnpm install --frozen-lockfile` succeeds. If `jose` doesn't load under ts-jest, stop and ask.
+- [x] 1.2 Write `paymentConfig` with a test per local-dev-environment scenario, including that errors never contain the values. Call it from `vite.config.ts`, define `__PAYMENT__`, declare it and set it in Jest. Add `VITE_PAYMENT_GATEWAY=fake` to `.env.example`, and document the mode in the README and in the architecture's variable list. Verify: the tests pass; `build` passes by default and fails naming the variable with `VITE_PAYMENT_GATEWAY=live`.
+- [x] 1.3 In `deploy.yml`, build the frontend with `VITE_PAYMENT_GATEWAY` from the same expression as the API, `VITE_PAYMENT_API_URL` from the existing `PAYMENT_API_URL` secret (the one behind the CSP) and `VITE_PAYMENT_PUBLIC_KEY` from a new secret. Add an infra test that reads the workflow file and compares both expressions, and the new `PAYMENT_PUBLIC_KEY` secret to the README table. Verify: the infra tests pass.
 
 ## 2. Domain rules
 

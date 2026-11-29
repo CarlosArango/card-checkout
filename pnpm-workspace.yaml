@@ -25,6 +25,7 @@ catalog:
   globals: 17.14.0
   helmet: 8.3.0
   jest: 30.5.2
+  jose: 6.2.18
   jest-axe: 11.0.0
   jest-environment-jsdom: 30.5.2
   '@nestjs/common': 12.6.3

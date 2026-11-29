@@ -281,6 +281,7 @@ DATABASE_POOL_SIZE=           # optional, default 5 (1 on Lambda)
 PORT=3000
 # frontend
 VITE_API_URL=
+VITE_PAYMENT_GATEWAY=fake      # fake (default) or sandbox; same value as PAYMENT_GATEWAY
 VITE_PAYMENT_API_URL=
 VITE_PAYMENT_PUBLIC_KEY=
 ```
