@@ -1,5 +1,5 @@
 import type { Middleware } from '@reduxjs/toolkit';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { baseApi } from '../../infrastructure/api/baseApi';
@@ -182,6 +182,134 @@ describe('form', () => {
     await user.click(continueButton());
     expect(field('Email')).toHaveFocus();
     expect(tokenize).not.toHaveBeenCalled();
+  });
+});
+
+describe('guidance', () => {
+  it('says the step, what comes next and how the card is kept', async () => {
+    await open();
+    expect(
+      screen.getByText("Step 1 of 2. You'll see the total before you pay."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Your card number and CVC never reach our servers.'),
+    ).toBeInTheDocument();
+  });
+
+  it('groups the fields in three sections', async () => {
+    await open();
+    const labels = (name: string) =>
+      within(screen.getByRole('group', { name }))
+        .getAllByRole<HTMLInputElement>('textbox')
+        .map((input) => input.labels![0]!.textContent);
+    expect(labels('Card')).toEqual(['Card number', 'Expiry', 'CVC', 'Name on card']);
+    expect(labels('Contact')).toEqual(['Email', 'Full name', 'Phone']);
+    expect(labels('Delivery')).toEqual(['Address', 'City', 'Postal code', 'Department or region']);
+  });
+
+  it('gives a hint or an example where the format is not obvious', async () => {
+    await open();
+    expect(field('Card number')).toHaveAttribute('placeholder', '1234 1234 1234 1234');
+    expect(field('Phone')).toHaveAttribute('placeholder', '300 123 4567');
+    expect(field('Address')).toHaveAttribute('placeholder', 'Calle 10 # 5-20, apt 301');
+    expect(field('Postal code')).toHaveAttribute('placeholder', '6 digits');
+    expect(screen.getByRole('radiogroup', { name: 'Installments' })).toHaveAccessibleDescription(
+      'Choose 1 to pay everything at once',
+    );
+  });
+
+  it('tells where the CVC of the detected brand is', async () => {
+    await open();
+    fill({ 'Card number': '34' });
+    expect(field('CVC')).toHaveAccessibleDescription('4 digits on the front');
+    fill({ 'Card number': '4' });
+    expect(field('CVC')).toHaveAccessibleDescription('3 digits on the back');
+  });
+
+  it('shows no error when a blank field loses focus', async () => {
+    const { user } = await open();
+    for (const label of Object.keys({ ...cardValues, ...deliveryValues })) {
+      await user.click(field(label));
+    }
+    await user.type(field('City'), '  ');
+    await user.tab();
+    for (const input of screen.getAllByRole('textbox')) {
+      expect(input).not.toHaveAttribute('aria-invalid');
+    }
+  });
+
+  it('keeps an error already shown when the field is left blank', async () => {
+    const { user } = await open();
+    await user.type(field('Email'), 'ana');
+    await user.tab();
+    await user.clear(field('Email'));
+    await user.tab();
+    expect(field('Email')).toHaveAccessibleDescription('Enter your email');
+  });
+
+  it('counts the fields to fix from the first Continue until none is left', async () => {
+    const { user } = await open();
+    fillAll();
+    fill({ Email: 'ana', 'Postal code': '' });
+    await user.click(field('Email'));
+    await user.tab();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    await user.click(continueButton());
+    expect(field('Email')).toHaveFocus();
+    expect(status).toHaveTextContent(/^2 fields to fix$/);
+    fill({ Email: 'ana@example.com' });
+    expect(status).toHaveTextContent(/^1 field to fix$/);
+    fill({ 'Postal code': '110111' });
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it('counts card fields, and none that shows no error yet', async () => {
+    const { user } = await open();
+    fillAll();
+    fill({ CVC: '1' });
+    await user.click(continueButton());
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(/^1 field to fix$/);
+    await user.type(field('Email'), '@');
+    expect(status).toHaveTextContent(/^1 field to fix$/);
+    await user.tab();
+    expect(status).toHaveTextContent(/^2 fields to fix$/);
+  });
+
+  it('tells a missing value from a wrong one', async () => {
+    const { user } = await open();
+    await user.click(continueButton());
+    expect(field('Postal code')).toHaveAccessibleDescription('Enter the postal code');
+    fill({ 'Postal code': '1101' });
+    expect(field('Postal code')).toHaveAccessibleDescription('The postal code has 6 digits');
+  });
+
+  it('focuses the first invalid field on screen', async () => {
+    const { user } = await open();
+    fillAll();
+    fill({ 'Postal code': '', 'Department or region': '' });
+    await user.click(continueButton());
+    expect(field('Postal code')).toHaveFocus();
+  });
+});
+
+describe('closing', () => {
+  const scrim = () => document.querySelector('.bg-scrim')!;
+
+  it('stays open with the card when the user presses outside', async () => {
+    const { user, router } = await open();
+    await user.type(field('Card number'), '4242');
+    await user.click(scrim());
+    expect(field('Card number')).toHaveValue('4242');
+    expect(router.state.location.pathname).toBe(checkoutPath);
+  });
+
+  it('closes with Escape', async () => {
+    const { user, router } = await open();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(router.state.location.pathname).toBe(productPath));
   });
 });
 

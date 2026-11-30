@@ -19,6 +19,7 @@ function CheckoutModal({ productId }: { productId: string }) {
   const { setCardToken } = useCheckoutOutlet();
   const formId = useId();
   const [submitting, setSubmitting] = useState(false);
+  const [toFix, setToFix] = useState(0);
 
   // Coming back to the form always asks for the card again, so at most one token exists.
   useEffect(() => {
@@ -31,17 +32,27 @@ function CheckoutModal({ productId }: { productId: string }) {
     <Modal
       open
       title="Card and delivery"
+      closeOnOutsidePress={false}
       onClose={() => void navigate('..', { relative: 'path' })}
       footer={
-        <Button type="submit" form={formId} loading={submitting} fullWidth>
-          Continue
-        </Button>
+        <>
+          <p
+            role="status"
+            className="m-0 text-center text-sm font-semibold text-error not-empty:mb-3"
+          >
+            {toFix > 0 && (toFix === 1 ? '1 field to fix' : `${toFix} fields to fix`)}
+          </p>
+          <Button type="submit" form={formId} loading={submitting} fullWidth>
+            Continue
+          </Button>
+        </>
       }
     >
       <CheckoutForm
         id={formId}
         productId={productId}
         onSubmitting={setSubmitting}
+        onInvalid={setToFix}
         onToken={(token) => {
           setCardToken(token);
           void navigate('summary');

@@ -54,6 +54,19 @@ describe('delivery validators', () => {
       expect([value, check(field, value)]).toEqual([value, expect.any(String)]);
   });
 
+  it.each<[keyof CheckoutDetails, string, string, string]>([
+    ['email', 'Enter your email', 'ana', 'Enter a valid email'],
+    ['fullName', 'Enter your full name', x(121), 'Use up to 120 characters'],
+    ['phone', 'Enter your phone', '123', 'Enter a phone with 7 to 15 digits'],
+    ['address', 'Enter the address', x(201), 'Use up to 200 characters'],
+    ['city', 'Enter the city', x(201), 'Use up to 200 characters'],
+    ['region', 'Enter the department or region', x(201), 'Use up to 200 characters'],
+    ['postalCode', 'Enter the postal code', '1101', 'The postal code has 6 digits'],
+  ])('tell a missing %s from a wrong one', (field, missing, value, wrong) => {
+    expect(check(field, ' ')).toBe(missing);
+    expect(check(field, value)).toBe(wrong);
+  });
+
   it('normalizes the details the API will receive', () => {
     expect(normalizeDetails({ ...details, city: ' Bogotá ', phone: '(300) 123-4567' })).toEqual(
       details,

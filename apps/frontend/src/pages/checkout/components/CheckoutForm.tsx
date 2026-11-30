@@ -31,8 +31,8 @@ const DETAIL_FIELDS: readonly DetailField[] = [
   'phone',
   'address',
   'city',
-  'region',
   'postalCode',
+  'region',
 ];
 
 const failures: Record<TokenizeFailure, { title: string; text: string }> = {
@@ -54,11 +54,19 @@ type CheckoutFormProps = {
   id: string;
   productId: string;
   onSubmitting: (submitting: boolean) => void;
+  /** How many fields need to be fixed, from the first time Continue finds any. */
+  onInvalid: (count: number) => void;
   onToken: (token: string) => void;
 };
 
 /** Card values live only in this component's state: never in the store, storage or the URL. */
-export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutFormProps) {
+export function CheckoutForm({
+  id,
+  productId,
+  onSubmitting,
+  onInvalid,
+  onToken,
+}: CheckoutFormProps) {
   const dispatch = useDispatch();
   const tokenize = useTokenizeCard();
   const checkout = useSelector(selectCheckout);
@@ -74,10 +82,20 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
 
   useEffect(() => () => pending.current?.abort(), []);
 
-  const cardErrors = useFieldErrors(CARD_FIELDS, (field) =>
-    cardValidators[field](card, new Date()),
+  const cardErrors = useFieldErrors(
+    CARD_FIELDS,
+    (field) => cardValidators[field](card, new Date()),
+    (field) => !card[field].trim(),
   );
-  const detailErrors = useFieldErrors(DETAIL_FIELDS, (field) => validateDetail(field, details));
+  const detailErrors = useFieldErrors(
+    DETAIL_FIELDS,
+    (field) => validateDetail(field, details),
+    (field) => !details[field].trim(),
+  );
+  const [attempted, setAttempted] = useState(false);
+  const toFix = attempted ? cardErrors.count + detailErrors.count : 0;
+
+  useEffect(() => onInvalid(toFix), [onInvalid, toFix]);
 
   const submit = async () => {
     if (pending.current) return;
@@ -88,6 +106,7 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
     const invalid = invalidCard ?? invalidDetail;
     const expiry = parseExpiry(card.expiry);
     if (invalid || !expiry) {
+      setAttempted(true);
       formRef.current?.querySelector<HTMLInputElement>(`[name="${invalid}"]`)?.focus();
       return;
     }
@@ -138,8 +157,13 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
   };
 
   return (
-    <form ref={formRef} id={id} noValidate onSubmit={onSubmit} className="flex flex-col gap-8">
-      <TestDataButton onClick={fillWithTestData} />
+    <form ref={formRef} id={id} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-3">
+        <p className="m-0 text-sm text-muted">
+          Step 1 of 2. You&apos;ll see the total before you pay.
+        </p>
+        <TestDataButton onClick={fillWithTestData} />
+      </div>
       {unconfirmed && (
         <Alert title="We couldn't confirm your last payment">
           Enter your card again to check it. You won't be charged twice.

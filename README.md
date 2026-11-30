@@ -267,7 +267,7 @@ Measured on 2026-11-30 with `pnpm test`. CI fails below 80% in any column.
 | Package  | Tests | Statements | Branches | Functions | Lines  |
 | -------- | ----- | ---------- | -------- | --------- | ------ |
 | Backend  | 358   | 99.64%     | 93.44%   | 99.45%    | 100%   |
-| Frontend | 348   | 99.59%     | 98.04%   | 96.45%    | 99.76% |
+| Frontend | 368   | 99.6%      | 98.13%   | 96.51%    | 99.77% |
 | Infra    | 36    | 100%       | 100%     | 100%      | 100%   |
 
 The backend's two live sandbox tests are skipped: they need the sandbox keys (`test:sandbox`).
