@@ -94,7 +94,7 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 ```
 src/
   app/                store.ts (makeStore), routes.tsx, AppLayout.tsx
-  domain/             pure functions: luhn.ts, detectBrand.ts, expiry.ts, money.ts
+  domain/             pure functions: cardFormat, detectBrand, expiry, luhn, money, stock, uuid
   infrastructure/
     api/baseApi.ts    createApi + fetchBaseQuery (base URL, 10 s timeout, tagTypes)
     api/createTransaction.ts  POST /transactions as plain fetch; its result is recorded, refused or unknown
@@ -116,6 +116,7 @@ src/
 
 **Rules:**
 
+- Outside `pages/`, a module with a test or other related files gets its own folder: `<name>/<name>.ts(x)`, `<name>.test.ts(x)` and an `index.ts` that re-exports it. Other modules import the folder, never the file inside (`vite.config.ts` is the exception: it needs the file path). A module that is a single file stays flat, and so do all page files. The tree above omits these folders.
 - A page never imports from another page; shared code moves up to `design-system` or `state`.
 - `design-system` does not know Redux.
 - Endpoints are declared per page with `injectEndpoints`.
@@ -367,7 +368,7 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
 | Selection      | solid ink pill with white text (chips)                                                                          |
 | Signature      | butter "Only N left" sticker tilted −4° with a small heart; bouncing three-dot loader; friendly, short messages |
 
-**Contrast:** every text pair passes AA (the lowest is white on primary at 4.85:1), and control borders reach 3:1 (`line-strong`, 3.59:1). The frontend checks these ratios in a test that reads the tokens file, and a second test fails on any hex color outside it. Prices go through `formatCop` (`domain/money.ts`), which formats integer cents as `es-CO` pesos without decimals.
+**Contrast:** every text pair passes AA (the lowest is white on primary at 4.85:1), and control borders reach 3:1 (`line-strong`, 3.59:1). The frontend checks these ratios in a test that reads the tokens file, and a second test fails on any hex color outside it. Prices go through `formatCop` (`domain/money/money.ts`), which formats integer cents as `es-CO` pesos without decimals.
 
 ---
 
