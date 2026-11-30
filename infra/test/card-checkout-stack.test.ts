@@ -106,6 +106,10 @@ describe('CardCheckoutStack', () => {
     template.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
   });
 
+  it('keeps the files of earlier builds, which open pages may still download', () => {
+    expect(only(template, 'Custom::CDKBucketDeployment').Properties.Prune).toBe(false);
+  });
+
   it('keeps the database private, reachable on 5432 only from the functions', () => {
     template.hasResourceProperties('AWS::RDS::DBInstance', {
       PubliclyAccessible: false,

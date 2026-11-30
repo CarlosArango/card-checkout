@@ -310,6 +310,7 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
 
 - **Same origin:** CloudFront serves the frontend and forwards `/api/*` (no caching, every method, all viewer headers but `Host`) to the HTTP API. The frontend is built with `VITE_API_URL=/api/v1`, so the browser never makes a cross-origin API call and the API runs without CORS (`CORS_ORIGIN` is optional and unset in AWS).
 - **SPA fallback:** a CloudFront Function on the frontend behavior rewrites paths without a file extension to `/index.html`. Distribution error responses are not used, because they would also replace the API's 404s.
+- **Old builds:** a deploy keeps the bucket files that the new build doesn't have (`prune: false`), so a page opened before it can still download its scripts. They are only removed by hand.
 - **CDK, `infra/` (`@card-checkout/infra`), two stacks:**
   - `CardCheckoutStack`:
     - VPC with public and private subnets;

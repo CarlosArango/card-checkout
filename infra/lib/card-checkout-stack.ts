@@ -222,6 +222,7 @@ export class CardCheckoutStack extends Stack {
       destinationBucket: site,
       distribution,
       distributionPaths: ['/*'],
+      prune: false,
     });
 
     new CfnBudget(this, 'MonthlyBudget', {
