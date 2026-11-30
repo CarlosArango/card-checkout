@@ -17,16 +17,23 @@ export const cardValidators: Record<
   number: ({ number }) => {
     const digits = onlyDigits(number);
     const valid = digits.length >= 13 && digits.length <= 19 && passesLuhn(digits);
-    return valid ? undefined : 'Enter a valid card number';
+    if (valid) return undefined;
+    return number.trim() ? 'Enter a valid card number' : 'Enter the card number';
   },
-  expiry: ({ expiry }, now) =>
-    isExpiryValid(expiry, now) ? undefined : 'Enter a date that has not passed, as MM/YY',
+  expiry: ({ expiry }, now) => {
+    if (isExpiryValid(expiry, now)) return undefined;
+    return expiry.trim()
+      ? 'Enter a date that has not passed, as MM/YY'
+      : 'Enter the expiry date, as MM/YY';
+  },
   cvc: ({ cvc, number }) => {
     const length = cvcLength(number);
-    return new RegExp(`^\\d{${length}}$`).test(cvc) ? undefined : `Enter the ${length} digits`;
+    if (new RegExp(`^\\d{${length}}$`).test(cvc)) return undefined;
+    return cvc.trim() ? `Enter the ${length} digits` : 'Enter the CVC';
   },
   holder: ({ holder }) => {
     const name = holder.trim();
-    return name && name.length <= 120 ? undefined : 'Enter the name on the card';
+    if (!name) return 'Enter the name on the card';
+    return name.length <= 120 ? undefined : 'Use up to 120 characters';
   },
 };

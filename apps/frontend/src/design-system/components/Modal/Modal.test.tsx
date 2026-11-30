@@ -69,6 +69,21 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('can ignore presses outside', async () => {
+    const onClose = jest.fn();
+    render(
+      <Modal open title="Card and delivery" closeOnOutsidePress={false} onClose={onClose}>
+        <p>Form</p>
+      </Modal>,
+    );
+    const user = userEvent.setup();
+    await user.click(document.querySelector('.bg-scrim')!);
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { user } = await openModal();
     screen.getByRole('button', { name: 'Continue to summary' }).focus();
