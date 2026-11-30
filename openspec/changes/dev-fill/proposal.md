@@ -6,13 +6,12 @@ Trying the purchase flow by hand means typing eleven fields every time, and agai
 
 ## What Changes
 
-- In the development server, the "Card and delivery" form shows a "Fill with test data" button. One click fills the card and the delivery sections with valid test data.
-- Production builds don't contain the button or its data.
+- The "Card and delivery" form shows a "Fill with test data" button. One click fills the card and the delivery sections with valid test data.
+- It shows in the `sandbox` and `fake` modes, on the deployed site too. Neither mode charges real money, and the app has no other mode.
 - The README mentions it.
 
 ### Out of scope
 
-- The deployed site, in any gateway mode.
 - Choosing between the approved, declined and error cards.
 - Installments, the terms checkboxes of the summary, and submitting the form.
 
@@ -24,7 +23,7 @@ None.
 
 ### Modified Capabilities
 
-- `checkout`: the form can be filled with test data in development.
+- `checkout`: the form can be filled with test data in one click.
 
 ## Impact
 
