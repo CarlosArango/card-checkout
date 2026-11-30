@@ -28,5 +28,5 @@ None.
 
 ## Impact
 
-- `README.md`, `docs/deployment.md`, `infra/test/setup-commands.test.ts`. It conflicts with `feat/friendlier-form`, which also edits the README.
+- `README.md`, `docs/deployment.md`, `infra/test/setup-commands.test.ts`.
 - The URLs belong to the current deployment: if the stack is destroyed and created again, they change. The coverage numbers are from the day they were measured.
