@@ -4,6 +4,7 @@ import {
   HttpException,
   InternalServerErrorException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { ErrorResponse } from '@card-checkout/contracts';
 import type { DomainError } from '../../shared/errors';
@@ -39,6 +40,13 @@ export const toHttpException = (error: DomainError): HttpException => {
       return conflict(`Not enough stock for ${error.requested} unit(s)`, error.type);
     case 'InvalidStatusTransition':
       return conflict(`Cannot change status from ${error.from} to ${error.to}`, error.type);
+    case 'EventRejected':
+      return new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        message: 'The payment event is not genuine',
+        code: error.type,
+      } satisfies ErrorResponse);
     case 'GatewayError':
       return new BadGatewayException({
         statusCode: 502,

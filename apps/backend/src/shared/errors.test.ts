@@ -1,6 +1,8 @@
 import {
+  chargeRejected,
   customerNotFound,
   deliveryNotFound,
+  eventRejected,
   gatewayError,
   idempotencyKeyTaken,
   insufficientStock,
@@ -21,6 +23,8 @@ describe('DomainError constructors', () => {
       { type: 'InvalidStatusTransition', from: 'APPROVED', to: 'DECLINED' },
     ],
     [idempotencyKeyTaken('k1'), { type: 'IdempotencyKeyTaken', key: 'k1' }],
+    [chargeRejected('422'), { type: 'ChargeRejected', reason: '422' }],
+    [eventRejected(), { type: 'EventRejected' }],
     [gatewayError('timeout'), { type: 'GatewayError', reason: 'timeout' }],
   ])('builds %o', (actual, expected) => {
     expect(actual).toEqual(expected);

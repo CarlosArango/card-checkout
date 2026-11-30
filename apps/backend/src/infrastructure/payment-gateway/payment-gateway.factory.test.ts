@@ -14,6 +14,7 @@ describe('paymentGatewayFor', () => {
       publicKey: 'pub_test_a',
       privateKey: 'prv_test_a',
       integritySecret: 'test_integrity_a',
+      eventsSecret: 'test_events_a',
     });
     expect(gateway).toBeInstanceOf(SandboxPaymentGateway);
   });
@@ -28,6 +29,7 @@ describe('paymentGatewayFor', () => {
       publicKey: 'pub_test_a',
       privateKey: 'prv_test_a',
       integritySecret: 'test_integrity_a',
+      eventsSecret: 'test_events_a',
     });
 
     await expect(gateway.getStatus('g1')).resolves.toEqual({ ok: true, value: 'APPROVED' });

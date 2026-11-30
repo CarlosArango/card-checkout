@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { ChargeRequest } from '../../domain/payment/payment-gateway.port';
 import type { TransactionStatus } from '../../domain/transaction/transaction';
-import { gatewayError } from '../../shared/errors';
+import { chargeRejected, eventRejected, gatewayError } from '../../shared/errors';
 import { err, ok } from '../../shared/result';
+import { aSignedEvent, EVENTS_SECRET } from '../../test/events';
 import { anAcceptance } from '../../test/fakes';
 import { integritySignature, REQUEST_TIMEOUT_MS, SandboxPaymentGateway } from './sandbox.gateway';
 
@@ -11,6 +12,7 @@ const settings = {
   publicKey: 'pub_test_merchant',
   privateKey: 'prv_test_secret',
   integritySecret: 'test_integrity_secret',
+  eventsSecret: EVENTS_SECRET,
 };
 
 const aCharge: ChargeRequest = {
@@ -37,7 +39,12 @@ const gatewayAnswering = (answer: Response | Error) => {
   return { http, gateway: new SandboxPaymentGateway(settings, http as typeof fetch) };
 };
 
-const secrets = [aCharge.cardToken, settings.privateKey, settings.integritySecret];
+const secrets = [
+  aCharge.cardToken,
+  settings.privateKey,
+  settings.integritySecret,
+  settings.eventsSecret,
+];
 
 describe('integritySignature', () => {
   it('is the SHA-256 hex of reference, amount, currency and secret in that order', () => {
@@ -153,12 +160,30 @@ describe('SandboxPaymentGateway', () => {
       );
     });
 
+    it.each(['REJECTED', 'constructor'])(
+      'keeps the id of a charge with status %s',
+      async (status) => {
+        const { gateway } = gatewayAnswering(json(201, { data: { id: 'g1', status } }));
+
+        await expect(gateway.charge(aCharge)).resolves.toEqual(
+          ok({ gatewayTransactionId: 'g1', status: 'PENDING' }),
+        );
+      },
+    );
+
+    it.each([400, 401, 422, 499])('is rejected by a %i, without secrets', async (status) => {
+      const { gateway } = gatewayAnswering(json(status, { error: aCharge.cardToken }));
+
+      const result = await gateway.charge(aCharge);
+
+      expect(result).toEqual(err(chargeRejected(`charge rejected (${status})`)));
+      for (const secret of secrets) expect(JSON.stringify(result)).not.toContain(secret);
+    });
+
     it.each<[string, Response | Error, string]>([
-      [
-        'a rejected request',
-        json(422, { error: { messages: { token: [aCharge.cardToken] } } }),
-        'charge rejected (422)',
-      ],
+      ['a 408', json(408, { error: aCharge.cardToken }), 'charge rejected (408)'],
+      ['a 500', json(500, { error: aCharge.cardToken }), 'charge rejected (500)'],
+      ['a 503', json(503, { error: aCharge.cardToken }), 'charge rejected (503)'],
       [
         'a network failure',
         new TypeError('fetch failed'),
@@ -178,11 +203,6 @@ describe('SandboxPaymentGateway', () => {
         'a body that is not JSON',
         new Response('oops', { status: 201 }),
         'charge answered unexpectedly',
-      ],
-      [
-        'an unknown status',
-        json(201, { data: { id: 'g1', status: 'REJECTED' } }),
-        'unknown gateway status',
       ],
     ])('turns %s into a gateway error without secrets', async (_, answer, reason) => {
       const { gateway } = gatewayAnswering(answer);
@@ -230,6 +250,163 @@ describe('SandboxPaymentGateway', () => {
       const { gateway } = gatewayAnswering(answer);
 
       await expect(gateway.getStatus('g1')).resolves.toEqual(err(gatewayError(reason)));
+    });
+  });
+
+  describe('confirmEvent', () => {
+    const transaction = {
+      id: 'g1',
+      status: 'APPROVED',
+      reference: 'ref-1',
+      amount_in_cents: 1150000,
+      currency: 'COP',
+    };
+    const confirmed = {
+      gatewayTransactionId: 'g1',
+      status: 'APPROVED',
+      reference: 'ref-1',
+      amountInCents: 1150000,
+      currency: 'COP',
+    };
+    const answering = (data: object = {}) =>
+      gatewayAnswering(json(200, { data: { ...transaction, ...data } }));
+
+    it('reads the transaction of a genuine event back with the private key', async () => {
+      const { http, gateway } = answering();
+
+      await expect(gateway.confirmEvent(aSignedEvent())).resolves.toEqual(ok(confirmed));
+
+      expect(http).toHaveBeenCalledTimes(1);
+      const [url, init] = http.mock.calls[0]!;
+      expect(url).toBe('https://sandbox.example.co/v1/transactions/g1');
+      expect(init?.method).toBe('GET');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer prv_test_secret' });
+    });
+
+    it('accepts an upper case checksum', async () => {
+      const { signature, ...event } = aSignedEvent();
+      const upper = { ...signature, checksum: signature.checksum.toUpperCase() };
+      const { gateway } = answering();
+      await expect(gateway.confirmEvent({ ...event, signature: upper })).resolves.toEqual(
+        ok(confirmed),
+      );
+    });
+
+    it.each([
+      [['transaction.amount_in_cents', 'transaction.status', 'transaction.id']],
+      [['transaction.id', 'transaction.reference']],
+    ])('accepts an event that signs %j', async (properties) => {
+      const { gateway } = answering();
+      await expect(gateway.confirmEvent(aSignedEvent({ properties }))).resolves.toEqual(
+        ok(confirmed),
+      );
+    });
+
+    it('takes everything from the gateway and nothing from the event', async () => {
+      const data = { transaction: { id: 'g1', status: 'APPROVED', reference: 'ref-other' } };
+      const { gateway } = answering({ status: 'DECLINED', amount_in_cents: 5, currency: 'USD' });
+      await expect(
+        gateway.confirmEvent(aSignedEvent({ data, properties: ['transaction.id'] })),
+      ).resolves.toEqual(
+        ok({ ...confirmed, status: 'DECLINED', amountInCents: 5, currency: 'USD' }),
+      );
+    });
+
+    it('has nothing to confirm in a genuine event of another type', async () => {
+      const { http, gateway } = answering();
+      const event = aSignedEvent({
+        properties: ['transaction.status'],
+        overrides: { event: 'token.updated' },
+      });
+      await expect(gateway.confirmEvent(event)).resolves.toEqual(ok(null));
+      expect(http).not.toHaveBeenCalled();
+    });
+
+    const signed = aSignedEvent();
+    const tampered = { transaction: { ...signed.data.transaction, status: 'DECLINED' } };
+    const signature = (overrides: object) => ({
+      ...signed,
+      signature: { ...signed.signature, ...overrides },
+    });
+    it.each<[string, unknown]>([
+      ['a changed signed value', { ...signed, data: tampered }],
+      ['a changed timestamp', { ...signed, timestamp: signed.timestamp + 1 }],
+      ['a changed checksum', signature({ checksum: 'a'.repeat(64) })],
+      ['a short checksum', signature({ checksum: 'abc' })],
+      ['a long checksum', signature({ checksum: `${signed.signature.checksum}00` })],
+      ['a checksum that is not text', signature({ checksum: 1 })],
+      ['another secret', aSignedEvent({ secret: 'test_events_other' })],
+      ['another environment', { ...signed, environment: 'prod' }],
+      ['no data', { ...signed, data: undefined }],
+      ['no signature', { ...signed, signature: undefined }],
+      ['no timestamp', { ...signed, timestamp: undefined }],
+      ['a timestamp that is not an integer', { ...signed, timestamp: String(signed.timestamp) }],
+      ['no checksum', signature({ checksum: undefined })],
+      ['no signed properties', signature({ properties: [] })],
+      ['properties that are not a list', signature({ properties: 'transaction.id' })],
+      ['a property that is not text', signature({ properties: [1] })],
+      ['a property that does not exist', aSignedEvent({ properties: ['transaction.nope'] })],
+      ['a property that is an object', aSignedEvent({ properties: ['transaction'] })],
+      ['an inherited property', aSignedEvent({ properties: ['transaction.constructor.name'] })],
+      [
+        'a __proto__ path',
+        aSignedEvent({ properties: ['transaction.__proto__.constructor.name'] }),
+      ],
+      ['an unsigned transaction id', aSignedEvent({ properties: ['transaction.status'] })],
+      [
+        'an id that is not text',
+        aSignedEvent({ data: { transaction: { id: 1 } }, properties: ['transaction.id'] }),
+      ],
+      [
+        'an empty id',
+        aSignedEvent({ data: { transaction: { id: '' } }, properties: ['transaction.id'] }),
+      ],
+      [
+        'no signed properties in another type of event',
+        aSignedEvent({ properties: [], overrides: { event: 'token.updated' } }),
+      ],
+      [
+        'an object next to the signed id',
+        aSignedEvent({ properties: ['transaction.id', 'transaction'] }),
+      ],
+      [
+        'an inherited value next to the signed id',
+        aSignedEvent({
+          data: {
+            transaction: Object.assign(Object.create({ extra: 'x' }) as object, { id: 'g1' }),
+          },
+          properties: ['transaction.id', 'transaction.extra'],
+        }),
+      ],
+      ['null', null],
+      ['undefined', undefined],
+      ['text', 'event'],
+      ['a list', []],
+    ])('rejects %s without calling the gateway', async (_, event) => {
+      const { http, gateway } = answering();
+      await expect(gateway.confirmEvent(event)).resolves.toEqual(err(eventRejected()));
+      expect(http).not.toHaveBeenCalled();
+    });
+
+    const unexpected = 'event read answered unexpectedly';
+    const read = (data: object) => json(200, { data: { ...transaction, ...data } });
+    it.each<[string, Response | Error, string]>([
+      [
+        'a network failure',
+        new TypeError('fetch failed'),
+        'event read failed: gateway unreachable or timed out',
+      ],
+      ['a 404', json(404, { error: settings.privateKey }), 'event read rejected (404)'],
+      ['another id', read({ id: 'g2' }), unexpected],
+      ['no reference', read({ reference: undefined }), unexpected],
+      ['an amount that is not an integer', read({ amount_in_cents: '1150000' }), unexpected],
+      ['no currency', read({ currency: undefined }), unexpected],
+      ['an unknown status', read({ status: 'REJECTED' }), 'unknown gateway status'],
+    ])('turns %s in the read into a gateway error without secrets', async (_, answer, reason) => {
+      const { gateway } = gatewayAnswering(answer);
+      const result = await gateway.confirmEvent(aSignedEvent());
+      expect(result).toEqual(err(gatewayError(reason)));
+      for (const secret of secrets) expect(JSON.stringify(result)).not.toContain(secret);
     });
   });
 });

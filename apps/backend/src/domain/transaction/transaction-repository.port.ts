@@ -20,6 +20,7 @@ export type CreatePendingError = ProductNotFound | InsufficientStock | Idempoten
 
 export interface TransactionRepository {
   findById(id: string): Promise<Transaction | null>;
+  findByReference(reference: string): Promise<Transaction | null>;
   findByIdempotencyKey(key: string): Promise<Transaction | null>;
   /** Atomically upserts the customer by email, reserves stock, and inserts the pending transaction and delivery. */
   createPending(draft: PurchaseDraft): Promise<Result<Transaction, CreatePendingError>>;

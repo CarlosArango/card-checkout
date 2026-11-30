@@ -145,7 +145,12 @@ describe('CardCheckoutStack', () => {
           PAYMENT_GATEWAY: 'fake',
           DATABASE_POOL_SIZE: '1',
         });
-        for (const name of ['DATABASE_URL', 'PAYMENT_PRIVATE_KEY', 'PAYMENT_INTEGRITY_SECRET']) {
+        for (const name of [
+          'DATABASE_URL',
+          'PAYMENT_PRIVATE_KEY',
+          'PAYMENT_INTEGRITY_SECRET',
+          'PAYMENT_EVENTS_SECRET',
+        ]) {
           expect(variables).not.toHaveProperty(name);
         }
         expect(fn.Properties).toMatchObject({ Runtime: 'nodejs24.x', Architectures: ['arm64'] });

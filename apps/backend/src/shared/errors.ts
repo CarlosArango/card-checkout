@@ -16,6 +16,10 @@ export type InvalidStatusTransition = {
   readonly to: string;
 };
 export type IdempotencyKeyTaken = { readonly type: 'IdempotencyKeyTaken'; readonly key: string };
+/** The gateway answered that it did not accept the charge. */
+export type ChargeRejected = { readonly type: 'ChargeRejected'; readonly reason: string };
+/** The payment event is not proven to come from the gateway's sandbox. */
+export type EventRejected = { readonly type: 'EventRejected' };
 export type GatewayError = { readonly type: 'GatewayError'; readonly reason: string };
 
 export type DomainError =
@@ -26,6 +30,7 @@ export type DomainError =
   | InsufficientStock
   | InvalidStatusTransition
   | IdempotencyKeyTaken
+  | EventRejected
   | GatewayError;
 
 export const productNotFound = (productId: string): ProductNotFound => ({
@@ -58,4 +63,9 @@ export const idempotencyKeyTaken = (key: string): IdempotencyKeyTaken => ({
   type: 'IdempotencyKeyTaken',
   key,
 });
+export const chargeRejected = (reason: string): ChargeRejected => ({
+  type: 'ChargeRejected',
+  reason,
+});
+export const eventRejected = (): EventRejected => ({ type: 'EventRejected' });
 export const gatewayError = (reason: string): GatewayError => ({ type: 'GatewayError', reason });

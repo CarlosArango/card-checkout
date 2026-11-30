@@ -78,6 +78,10 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
     return isUuid(id) ? this.findOne(this.dataSource.manager, 't.id', id) : Promise.resolve(null);
   }
 
+  findByReference(reference: string): Promise<Transaction | null> {
+    return this.findOne(this.dataSource.manager, 't.reference', reference);
+  }
+
   findByIdempotencyKey(key: string): Promise<Transaction | null> {
     return this.findOne(this.dataSource.manager, 't.idempotency_key', key);
   }
@@ -119,7 +123,7 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
 
   private async findOne(
     manager: EntityManager,
-    column: 't.id' | 't.idempotency_key',
+    column: 't.id' | 't.reference' | 't.idempotency_key',
     value: string,
   ): Promise<Transaction | null> {
     const [row] = await manager.query<TransactionRow[]>(

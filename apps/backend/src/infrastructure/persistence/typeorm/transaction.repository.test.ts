@@ -108,6 +108,7 @@ describe('TypeOrmTransactionRepository', () => {
       expect(await stock()).toBe(product.stock - 2);
       expect(await deliveryStatus(created.id)).toBe('PENDING');
       await expect(repository.findById(created.id)).resolves.toEqual(created);
+      await expect(repository.findByReference('ref-1')).resolves.toEqual(created);
       await expect(repository.findByIdempotencyKey('key-1')).resolves.toEqual(created);
     });
 
@@ -195,6 +196,10 @@ describe('TypeOrmTransactionRepository', () => {
   describe('lookups', () => {
     it.each([missingId, 'not-a-uuid'])('finds no transaction with id %s', async (id) => {
       await expect(repository.findById(id)).resolves.toBeNull();
+    });
+
+    it('finds no transaction with an unknown reference', async () => {
+      await expect(repository.findByReference('unknown')).resolves.toBeNull();
     });
 
     it('finds no transaction with an unknown idempotency key', async () => {

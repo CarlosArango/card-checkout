@@ -58,6 +58,7 @@ describe('loadConfig', () => {
       PAYMENT_PUBLIC_KEY: 'pub_test_abc',
       PAYMENT_PRIVATE_KEY: 'prv_test_abc',
       PAYMENT_INTEGRITY_SECRET: 'test_integrity_abc',
+      PAYMENT_EVENTS_SECRET: 'test_events_abc',
     };
 
     it.each([undefined, '', 'fake'])('uses the fake gateway when PAYMENT_GATEWAY is %p', (kind) => {
@@ -73,6 +74,7 @@ describe('loadConfig', () => {
         publicKey: 'pub_test_abc',
         privateKey: 'prv_test_abc',
         integritySecret: 'test_integrity_abc',
+        eventsSecret: 'test_events_abc',
       });
     });
 
@@ -87,6 +89,7 @@ describe('loadConfig', () => {
       'PAYMENT_PUBLIC_KEY',
       'PAYMENT_PRIVATE_KEY',
       'PAYMENT_INTEGRITY_SECRET',
+      'PAYMENT_EVENTS_SECRET',
     ])('fails naming %s when the sandbox is selected without it', (name) => {
       expect(() => loadConfig({ ...sandbox, [name]: undefined })).toThrow(name);
     });
@@ -95,10 +98,11 @@ describe('loadConfig', () => {
       ['PAYMENT_PUBLIC_KEY', 'pub_prod_abc'],
       ['PAYMENT_PRIVATE_KEY', 'prv_prod_abc'],
       ['PAYMENT_INTEGRITY_SECRET', 'prod_integrity_abc'],
+      ['PAYMENT_EVENTS_SECRET', 'prod_events_abc'],
     ])('refuses the production value of %s', (name, value) => {
-      expect(() => loadConfig({ ...sandbox, [name]: value })).toThrow(
-        `${name} must be a sandbox key`,
-      );
+      const load = () => loadConfig({ ...sandbox, [name]: value });
+      expect(load).toThrow(`${name} must be a sandbox key`);
+      expect(load).not.toThrow(value);
     });
 
     it.each(['https://production.example.co/v1', 'http://sandbox.example.co/v1'])(

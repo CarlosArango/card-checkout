@@ -6,6 +6,7 @@ export type SandboxGatewayConfig = {
   readonly publicKey: string;
   readonly privateKey: string;
   readonly integritySecret: string;
+  readonly eventsSecret: string;
 };
 
 export type PaymentGatewayConfig = { readonly kind: 'fake' } | SandboxGatewayConfig;
@@ -83,6 +84,7 @@ const paymentGateway = (env: Env): PaymentGatewayConfig => {
     publicKey: sandboxKey(env, 'PAYMENT_PUBLIC_KEY', 'pub_test_'),
     privateKey: sandboxKey(env, 'PAYMENT_PRIVATE_KEY', 'prv_test_'),
     integritySecret: sandboxKey(env, 'PAYMENT_INTEGRITY_SECRET', 'test_integrity_'),
+    eventsSecret: sandboxKey(env, 'PAYMENT_EVENTS_SECRET', 'test_events_'),
   };
 };
 

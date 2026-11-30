@@ -81,6 +81,8 @@ export class CreateAndPayTransaction {
       personalDataAuthToken: input.personalDataAuthToken,
       installments: input.installments,
     });
+    // An unclear charge writes nothing: an event may already have recorded its result.
+    if (!charge.ok && charge.error.type === 'GatewayError') return ok(pending);
     const outcome: GatewayOutcome = charge.ok ? charge.value : { status: 'ERROR' };
 
     const resolution = resolveTransaction(pending, outcome);

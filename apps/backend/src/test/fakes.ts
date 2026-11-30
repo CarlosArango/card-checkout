@@ -77,6 +77,7 @@ export const mockDeliveries = (): jest.Mocked<DeliveryRepository> => ({ findById
 
 export const mockTransactions = (): jest.Mocked<TransactionRepository> => ({
   findById: jest.fn(),
+  findByReference: jest.fn(),
   findByIdempotencyKey: jest.fn(),
   createPending: jest.fn(),
   applyResolution: jest.fn((resolution: Resolution) => Promise.resolve(resolution.transaction)),
@@ -86,4 +87,5 @@ export const mockGateway = (): jest.Mocked<PaymentGateway> => ({
   getAcceptance: jest.fn(),
   charge: jest.fn(),
   getStatus: jest.fn(),
+  confirmEvent: jest.fn(),
 });

@@ -19,6 +19,7 @@ const readers = (overrides: Partial<AwsReaders> = {}): AwsReaders => ({
       'public-key': 'pub_test_a',
       'private-key': 'prv_test_a',
       'integrity-secret': 'test_integrity_a',
+      'events-secret': 'test_events_a',
       unrelated: 'x',
     }),
   ),
@@ -69,6 +70,7 @@ describe('loadAwsEnv', () => {
       PAYMENT_PUBLIC_KEY: 'pub_test_a',
       PAYMENT_PRIVATE_KEY: 'prv_test_a',
       PAYMENT_INTEGRITY_SECRET: 'test_integrity_a',
+      PAYMENT_EVENTS_SECRET: 'test_events_a',
     });
     expect(env).not.toHaveProperty('unrelated');
   });

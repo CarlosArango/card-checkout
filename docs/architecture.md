@@ -55,7 +55,7 @@ A mobile-first SPA to buy a product paying by card in a payment gateway **sandbo
 | Quality        | ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1                                                                                                                                                                                                                                                             |
 | Specs          | OpenSpec 2.2.0 (`@fission-ai/openspec`)                                                                                                                                                                                                                                                                               |
 
-**Deliberately left out (YAGNI):** `@nestjs/throttler` (API Gateway throttles globally; an in-memory limiter only covers one Lambda instance), `@nestjs/config` (a typed `loadConfig(env)` validates env vars at startup), `@nestjs/cli` (plain `tsc` + `node --watch`), TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, webhooks, scheduled jobs.
+**Deliberately left out (YAGNI):** `@nestjs/throttler` (API Gateway throttles globally; an in-memory limiter only covers one Lambda instance), `@nestjs/config` (a typed `loadConfig(env)` validates env vars at startup), `@nestjs/cli` (plain `tsc` + `node --watch`), TanStack Query, Zustand, React Compiler, MSW, eslint-plugin-boundaries, cva, tailwind-merge, Turborepo, Nx, Docker in production, Kubernetes, queues, scheduled jobs.
 
 - Redux is required, and RTK Query already covers server cache.
 - Pin exact versions in the pnpm catalog and commit the lockfile.
@@ -183,11 +183,11 @@ src/
   shared/errors.ts          DomainError union
   domain/{product,customer,delivery,transaction}/   entities + repository ports
   domain/payment/payment-gateway.port.ts
-  application/use-cases/    list-products, get-product, get-acceptance, create-and-pay-transaction, sync-transaction-status, get-customer, get-delivery
+  application/use-cases/    list-products, get-product, get-acceptance, create-and-pay-transaction, sync-transaction-status, handle-payment-event, get-customer, get-delivery
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
-    payment-gateway/        fake gateway, sandbox HTTP adapter (integrity signature), factory
+    payment-gateway/        fake gateway, sandbox HTTP adapter (integrity signature, event checksum), factory
   main.ts / migrate.ts       local entry points (lambda.ts arrives with infra-cdk)
 ```
 
@@ -198,12 +198,13 @@ src/
 | -------------------------------------------------------------------------------- | ------ |
 | `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
 | `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
-| `GatewayError` (only `GET /acceptance`)                                          | 502    |
+| `EventRejected` (only `POST /payment-events`)                                    | 401    |
+| `GatewayError` (`GET /acceptance`, `POST /payment-events`)                       | 502    |
 | Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
 
-`PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token or id is a `GatewayError`.
+`PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token is a rejected charge, and an unrecognized id is a `GatewayError`. The fake rejects every payment event.
 
-`GatewayError` reaches HTTP only from `GET /acceptance`, as a 502: at charge it turns the transaction into ERROR, and during sync it leaves the transaction PENDING.
+A charge fails in two ways. `ChargeRejected` (a 4xx other than 408) means the gateway did not charge, and the transaction becomes ERROR. `GatewayError` (timeout, network failure, 408, 5xx or unreadable answer) means the result is unclear, so the transaction stays PENDING and nothing is written: the gateway may have charged. `GatewayError` reaches HTTP, as a 502, only from `GET /acceptance` and `POST /payment-events`; during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
@@ -213,7 +214,8 @@ src/
 | GET    | `/products/:id`     | includes both fees and `totalInCents` for one unit, so the summary computes nothing                                                                                   |
 | GET    | `/acceptance`       | the terms and personal-data documents: token and link of each, from the gateway; 502 when it fails                                                                    |
 | POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, personalDataAuthToken, installments }` |
-| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status)                                                            |
+| GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status apart from confirming an event)                             |
+| POST   | `/payment-events`   | called by the gateway; 401 unless the event is genuine, 502 if it can't be read back, otherwise 200 with an empty body                                                |
 | GET    | `/customers/:id`    |                                                                                                                                                                       |
 | GET    | `/deliveries/:id`   |                                                                                                                                                                       |
 
@@ -222,11 +224,11 @@ src/
 1. Upsert the customer by email and create the delivery as PENDING.
 2. PENDING transaction + **stock reservation** (`UPDATE … SET stock = stock - :q WHERE id = :id AND stock >= :q`), all inside one SQL transaction.
 3. Charge the gateway with the private key and the integrity signature.
-4. If the gateway declines, the transaction becomes DECLINED; if the charge fails (rejected request or unreachable gateway), it becomes ERROR. Both release stock, and the transaction is returned with that status (not as a 502) so the client lands on a final state. If the gateway answers PENDING, the gateway id is stored and `GET /transactions/:id` syncs it later; a failed status query keeps it PENDING so polling continues.
+4. If the gateway declines, the transaction becomes DECLINED; if it rejects the request, it becomes ERROR. Both release stock, and the transaction is returned with that status (not as a 502) so the client lands on a final state. If the gateway answers PENDING, the gateway id is stored and `GET /transactions/:id` or an event finishes it later. If the result is unclear, the transaction stays PENDING without a gateway id, holding its stock, until an event finishes it; a failed status query keeps it PENDING so polling continues.
 5. Response: `{ id, reference, status, totalInCents, … }`.
 6. A repeated request with the same `Idempotency-Key` returns the existing transaction. The key is looked up before recording, and again if recording finds no stock: an overlapping first attempt may have taken the last unit.
 
-**On APPROVED** (at charge or sync): reserved stock is confirmed and the delivery becomes ASSIGNED. On DECLINED or ERROR, stock is released and the delivery is cancelled.
+**On APPROVED** (at charge, sync or event): reserved stock is confirmed and the delivery becomes ASSIGNED. On DECLINED or ERROR, stock is released and the delivery is cancelled.
 
 **Fees and total are computed only in the backend.** The frontend only displays them.
 
@@ -253,13 +255,18 @@ Exact URLs, keys and flows come from the gateway's public docs. **Verify each en
 2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
+5. **Backend:** receives the gateway's events at `POST /payment-events`. An event is only a signal:
+   - It is genuine if its environment is `test` and its checksum is `sha256(values of the properties it lists + timestamp + eventsSecret)`.
+   - The documented events don't sign the purchase's reference, so the API reads the transaction back by its signed id with the private key. Reference, amount, currency and status come from that answer.
+   - `HandlePaymentEvent` records the result if the amount and currency match and the purchase has no other gateway id. A mismatch changes nothing and logs the purchase's id.
+   - The gateway sends an event again unless it gets a 200.
 
 **Sandbox adapter (`SandboxPaymentGateway`):**
 
-- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, and `GET /merchants/info` with `x-merchant-public-key: <public key>`, using Node's `fetch` with a 10 s timeout. No retries: a failed charge ends as ERROR, and a failed status read keeps PENDING so polling retries.
-- **Status mapping:** `PENDING`, `APPROVED`, `DECLINED` and `ERROR` map one to one, `VOIDED` maps to DECLINED, and anything else is a `GatewayError`.
-- **Errors:** network failures, timeouts, non-2xx answers and unexpected bodies become a `GatewayError` with a fixed reason plus the HTTP status. Reasons never include request or response bodies, so the card token and keys can't leak.
-- **Sandbox-only guard:** with `PAYMENT_GATEWAY=sandbox`, the API refuses to start unless `PAYMENT_API_URL` is `https` on a `sandbox.*` host and the keys carry the test prefixes (`pub_test_`, `prv_test_`, `test_integrity_`). Production keys or URLs can't be configured by mistake.
+- **Calls:** `POST /transactions` and `GET /transactions/{id}` with `Authorization: Bearer <private key>`, and `GET /merchants/info` with `x-merchant-public-key: <public key>`, using Node's `fetch` with a 10 s timeout. No retries: an unclear charge and a failed status read keep PENDING.
+- **Status mapping:** `PENDING`, `APPROVED`, `DECLINED` and `ERROR` map one to one, `VOIDED` maps to DECLINED, and anything else is a `GatewayError`, except at charge, where it is PENDING with the id kept.
+- **Errors:** network failures, timeouts, non-2xx answers and unexpected bodies become a `GatewayError` (a 4xx charge other than 408, a `ChargeRejected`) with a fixed reason plus the HTTP status. Reasons never include request or response bodies, so the card token and keys can't leak.
+- **Sandbox-only guard:** with `PAYMENT_GATEWAY=sandbox`, the API refuses to start unless `PAYMENT_API_URL` is `https` on a `sandbox.*` host and the keys carry the test prefixes (`pub_test_`, `prv_test_`, `test_integrity_`, `test_events_`). Production keys or URLs can't be configured by mistake.
 - **Live check:** `pnpm --filter @card-checkout/backend test:sandbox` charges the approved and declined sandbox test cards end to end. CI never runs it.
 
 **Environment variables** (generic names; values in `.env`, which is git-ignored, and in SSM on AWS; never committed):
@@ -271,7 +278,7 @@ PAYMENT_API_URL=
 PAYMENT_PUBLIC_KEY=
 PAYMENT_PRIVATE_KEY=
 PAYMENT_INTEGRITY_SECRET=
-PAYMENT_EVENTS_SECRET=        # unused for now (webhook left out, YAGNI)
+PAYMENT_EVENTS_SECRET=         # checks payment events
 DATABASE_URL=
 TEST_DATABASE_URL=            # tests only; name must end in _test
 BASE_FEE_IN_CENTS=250000
@@ -311,7 +318,7 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
     - an AWS Budgets alert at 80% of USD 30 to the email given as context;
     - outputs `SiteUrl` and `ApiDocsUrl`.
   - `CardCheckoutGithubOidc` (deployed once, by hand): GitHub's OIDC provider and a role that only `main` of this repository can assume (by GitHub's immutable subject, which includes the owner and repository ids), and that may only assume the CDK bootstrap roles.
-- **Configuration:** the functions' environment holds names, never secret values: `DATABASE_SECRET_ARN` and `PAYMENT_PARAMETERS_PATH` (`/card-checkout/payment`). At cold start `loadAwsEnv` reads the RDS secret into `DATABASE_URL` and the SSM parameters `public-key`, `private-key` and `integrity-secret` into `PAYMENT_*`. `PAYMENT_GATEWAY` stays `fake` until those parameters exist.
+- **Configuration:** the functions' environment holds names, never secret values: `DATABASE_SECRET_ARN` and `PAYMENT_PARAMETERS_PATH` (`/card-checkout/payment`). At cold start `loadAwsEnv` reads the RDS secret into `DATABASE_URL` and the SSM parameters `public-key`, `private-key`, `integrity-secret` and `events-secret` into `PAYMENT_*`. `PAYMENT_GATEWAY` stays `fake` until those parameters exist.
 - **Migrations on every deploy:** the migrate function is a CDK `TriggerFunction` that runs after the database exists and again whenever its bundle (and so the migrations) changes. A failed migration fails the deploy.
 - **Packaging:** esbuild can't emit decorator metadata, so `infra/scripts/bundle.mjs` bundles the backend's `tsc` output (`dist/lambda.js`, `dist/migrate-lambda.js`) into `infra/build/`. `swagger-ui-dist` is copied next to the API bundle.
 - **NAT:** a Lambda inside the VPC (to reach RDS) loses internet access and must reach the gateway. `NatProvider.instanceV2` with `t4g.micro` (≈ USD 10/month; `t4g.nano` runs out of memory during its setup) replaces a managed NAT Gateway (≈ USD 37/month). It accepts traffic only from inside the VPC.
@@ -335,13 +342,13 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
 
 - fees and total → backend;
 - state transitions → `Transaction` entity;
-- gateway sync → `SyncTransactionStatus`;
+- gateway sync → `SyncTransactionStatus`, and `HandlePaymentEvent` for events;
 - card validation → frontend;
 - styles → tokens.
 
 **Validating in frontend and backend is not duplication:** they are different trust boundaries.
 
-**Future improvements** (for the README, not to build now): gateway webhook; scheduled job that expires abandoned PENDING transactions; quantity selector; on a charge timeout, keep the transaction PENDING and reconcile it by reference instead of marking it ERROR (the gateway may have charged).
+**Future improvements** (for the README, not to build now): scheduled job that expires abandoned PENDING transactions (an unclear charge with no event holds its stock until someone fixes it by hand); looking an unclear charge up by reference; recording a void after approval; quantity selector.
 
 ---
 
