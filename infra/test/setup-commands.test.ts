@@ -7,7 +7,8 @@ const { scripts } = JSON.parse(readFileSync(join(root, 'infra', 'package.json'),
 };
 
 const readme = readFileSync(join(root, 'README.md'), 'utf8');
-const infraCommands = readme
+const guide = readFileSync(join(root, 'docs', 'deployment.md'), 'utf8');
+const infraCommands = guide
   .split('\n')
   .filter((line) => line.startsWith('pnpm --filter @card-checkout/infra '))
   .map((line) => {
@@ -19,6 +20,10 @@ const infraCommands = readme
   });
 
 describe('one-time setup commands', () => {
+  it('are linked from the README', () => {
+    expect(readme).toContain('](docs/deployment.md)');
+  });
+
   it('documents bootstrap, the OIDC deploy and destroy', () => {
     expect(infraCommands.map(({ script }) => script)).toEqual([
       'bootstrap',
