@@ -194,9 +194,58 @@ describe('CardCheckoutStack', () => {
     });
   });
 
-  it('uses a NAT instance, not a NAT gateway', () => {
-    template.resourceCountIs('AWS::EC2::NatGateway', 0);
-    template.hasResourceProperties('AWS::EC2::Instance', { InstanceType: 't4g.nano' });
+  describe('NAT instance', () => {
+    type WithDependencies = { DependsOn?: string[] };
+
+    it('is the only way out, with 1 GB of memory, and there is no NAT gateway', () => {
+      template.resourceCountIs('AWS::EC2::NatGateway', 0);
+      expect(only(template, 'AWS::EC2::Instance').Properties.InstanceType).toBe('t4g.micro');
+    });
+
+    it('accepts traffic only from inside the VPC', () => {
+      const [vpcId] = Object.keys(template.findResources('AWS::EC2::VPC'));
+      const groupIds = only(template, 'AWS::EC2::Instance').Properties.SecurityGroupIds as {
+        'Fn::GetAtt': [string, string];
+      }[];
+      expect(groupIds).toHaveLength(1);
+      const groupId = groupIds[0]!['Fn::GetAtt'][0];
+      const group = template.findResources('AWS::EC2::SecurityGroup')[groupId] as Resource;
+
+      expect(group.Properties.SecurityGroupIngress).toEqual([
+        expect.objectContaining({ CidrIp: { 'Fn::GetAtt': [vpcId, 'CidrBlock'] } }),
+      ]);
+      const addedRules = Object.values(
+        template.findResources('AWS::EC2::SecurityGroupIngress'),
+      ) as Resource[];
+      for (const rule of addedRules) {
+        expect(rule.Properties.GroupId).not.toEqual({ 'Fn::GetAtt': [groupId, 'GroupId'] });
+      }
+    });
+
+    it('is created after its internet route and deleted before the gateway attachment', () => {
+      const instance = only(template, 'AWS::EC2::Instance') as Resource & WithDependencies;
+      const [attachmentId] = Object.keys(template.findResources('AWS::EC2::VPCGatewayAttachment'));
+      const { SubnetId: subnet } = instance.Properties;
+      const associations = Object.values(
+        template.findResources('AWS::EC2::SubnetRouteTableAssociation', {
+          Properties: { SubnetId: subnet },
+        }),
+      ) as Resource[];
+      expect(associations).toHaveLength(1);
+      const routes = Object.entries(
+        template.findResources('AWS::EC2::Route', {
+          Properties: {
+            RouteTableId: associations[0]!.Properties.RouteTableId,
+            DestinationCidrBlock: '0.0.0.0/0',
+          },
+        }),
+      ) as [string, WithDependencies][];
+      expect(routes).toHaveLength(1);
+      const [routeId, route] = routes[0]!;
+
+      expect(instance.DependsOn).toContain(routeId);
+      expect(route.DependsOn).toContain(attachmentId);
+    });
   });
 
   it('alerts by email at 80% of a USD 30 monthly budget', () => {
