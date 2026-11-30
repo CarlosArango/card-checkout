@@ -15,10 +15,11 @@ The API SHALL serve these routes under `/api/v1`:
 - `GET /acceptance`;
 - `POST /transactions`;
 - `GET /transactions/:id`;
+- `POST /payment-events`;
 - `GET /customers/:id`;
 - `GET /deliveries/:id`.
 
-Each SHALL return JSON shaped as the shared contract types. Money SHALL always be in integer cents.
+Each SHALL return JSON shaped as the shared contract types, except `POST /payment-events`, which the gateway calls and which returns an empty body. Money SHALL always be in integer cents.
 
 #### Scenario: List products
 
@@ -51,6 +52,7 @@ A failed request SHALL return its error's status code, with a JSON body holding 
 
 - `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound` and `DeliveryNotFound` map to 404;
 - `InsufficientStock` and `InvalidStatusTransition` map to 409;
+- `EventRejected` maps to 401;
 - `GatewayError` maps to 502.
 
 An unexpected failure SHALL return 500. Neither 500 nor 502 SHALL include internal or gateway details.
@@ -77,7 +79,7 @@ An unexpected failure SHALL return 500. Neither 500 nor 502 SHALL include intern
 
 ### Requirement: Requests are validated at the boundary
 
-The API SHALL reject a request with 400 before it reaches a use case in any of these cases:
+The API SHALL reject a request with 400 before it reaches a use case in any of these cases (event bodies excepted):
 
 - a path id is not a UUID;
 - the `Idempotency-Key` header is missing or not a UUID;
@@ -106,6 +108,11 @@ The quantity SHALL be exactly 1, the card's last four SHALL be four digits, and 
 - **WHEN** two purchases use the same email with different casing or surrounding spaces
 - **THEN** both are recorded for the same customer
 
+#### Scenario: Event body
+
+- **WHEN** a genuine payment event has fields this API does not define
+- **THEN** the response is not 400, because its body is checked as a payment event instead
+
 ### Requirement: Card token only passes through the API
 
 The API SHALL accept only the card token, brand and last four digits. It SHALL pass the token to the payment gateway, and SHALL never store it, return it, include it in an error message or use a real-looking token in the API documentation. A card number or CVC in the body SHALL be rejected as an unknown field.
@@ -132,7 +139,7 @@ The API SHALL serve an interactive OpenAPI UI at `/api/docs` and the OpenAPI JSO
 #### Scenario: OpenAPI document
 
 - **WHEN** a client requests `/api/docs-json`
-- **THEN** the response is an OpenAPI document listing all seven routes and the `Idempotency-Key` header
+- **THEN** the response is an OpenAPI document listing all eight routes and the `Idempotency-Key` header
 
 ### Requirement: Responses carry security headers and restricted CORS
 
