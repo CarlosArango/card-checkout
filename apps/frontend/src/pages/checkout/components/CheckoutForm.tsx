@@ -14,10 +14,12 @@ import {
 } from '../../../state/checkout/checkoutSlice';
 import type { CheckoutDetails } from '../../../state/checkout/types';
 import { useFieldErrors } from '../hooks/useFieldErrors';
+import { testCard, testDetails } from '../testData';
 import { type CardValues, cardValidators, emptyCard } from '../validation/card';
 import { normalizeDetails, validateDetail } from '../validation/details';
 import { CardFields } from './CardFields';
 import { DeliveryFields } from './DeliveryFields';
+import { TestDataButton } from './TestDataButton';
 
 type CardField = keyof CardValues;
 type DetailField = keyof CheckoutDetails;
@@ -122,6 +124,14 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
     onToken(result.token);
   };
 
+  const fillWithTestData = () => {
+    setCard(testCard(new Date()));
+    setDetails(testDetails);
+    for (const field of DETAIL_FIELDS) {
+      dispatch(detailSaved({ field, value: testDetails[field] }));
+    }
+  };
+
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
@@ -129,6 +139,7 @@ export function CheckoutForm({ id, productId, onSubmitting, onToken }: CheckoutF
 
   return (
     <form ref={formRef} id={id} noValidate onSubmit={onSubmit} className="flex flex-col gap-8">
+      <TestDataButton onClick={fillWithTestData} />
       {unconfirmed && (
         <Alert title="We couldn't confirm your last payment">
           Enter your card again to check it. You won't be charged twice.
