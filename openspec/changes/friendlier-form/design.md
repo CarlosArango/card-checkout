@@ -24,7 +24,7 @@
 - **Two messages for each rule,** missing and wrong, in the validators. The accepted values are exactly the same.
 - **The number of fields to fix** is shown above Continue, in the dialog's fixed footer, so it is in view anywhere in the form. `CheckoutForm` reports it to the page, which also owns Continue.
 - **`Modal` gets `closeOnOutsidePress`, true by default.** Only the checkout form sets it to false.
-- **City and postal code** share a row from 360 px, with the long "Department or region" label on its own row.
+- **City and postal code** share a row, with the long "Department or region" label on its own row.
 
 ## Risks / Trade-offs
 

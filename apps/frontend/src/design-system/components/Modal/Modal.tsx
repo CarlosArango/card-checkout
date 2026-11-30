@@ -12,6 +12,7 @@ export type ModalProps = {
   children: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  closeOnOutsidePress?: boolean;
 };
 
 export function Modal({ open, ...props }: ModalProps) {
@@ -25,6 +26,7 @@ function ModalLayer({
   children,
   footer,
   closeLabel = 'Close',
+  closeOnOutsidePress = true,
 }: Omit<ModalProps, 'open'>) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,11 @@ function ModalLayer({
       ref={layerRef}
       className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6"
     >
-      <div aria-hidden="true" className="absolute inset-0 bg-scrim" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-scrim"
+        onClick={closeOnOutsidePress ? onClose : undefined}
+      />
       <section
         ref={dialogRef}
         role="dialog"

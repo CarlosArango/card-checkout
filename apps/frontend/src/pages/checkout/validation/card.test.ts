@@ -16,10 +16,19 @@ describe('card validators', () => {
     (number) => expect(check('number', { number })).toBeUndefined(),
   );
 
-  it.each(['', '4242 4242 4242 4241', '422222222222', '0'.repeat(20)])(
+  it.each(['4242 4242 4242 4241', '422222222222', '0'.repeat(20)])(
     'reject the number "%s"',
     (number) => expect(check('number', { number })).toBe('Enter a valid card number'),
   );
+
+  it('tell a missing value from a wrong one', () => {
+    expect(check('number', { number: '' })).toBe('Enter the card number');
+    expect(check('expiry', { expiry: '' })).toBe('Enter the expiry date, as MM/YY');
+    expect(check('expiry', { expiry: '13/30' })).toBe('Enter a date that has not passed, as MM/YY');
+    expect(check('cvc', { cvc: '' })).toBe('Enter the CVC');
+    expect(check('holder', { holder: ' ' })).toBe('Enter the name on the card');
+    expect(check('holder', { holder: 'a'.repeat(121) })).toBe('Use up to 120 characters');
+  });
 
   it('accept the current month and reject the previous one and month 13', () => {
     expect(check('expiry', { expiry: '11/26' })).toBeUndefined();

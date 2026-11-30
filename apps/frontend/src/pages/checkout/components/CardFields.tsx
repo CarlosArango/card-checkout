@@ -18,6 +18,9 @@ const installmentOptions = INSTALLMENTS.map((value) => ({
   label: String(value),
 }));
 
+const cvcHint = (number: string) =>
+  cvcLength(number) === 4 ? '4 digits on the front' : '3 digits on the back';
+
 export function CardFields({
   card,
   installments,
@@ -36,9 +39,11 @@ export function CardFields({
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-      <legend className="mb-4 p-0 text-lg font-bold">Card</legend>
+      <legend className="mb-2 p-0 text-lg font-bold">Card</legend>
+      <p className="m-0 text-sm text-muted">Your card number and CVC never reach our servers.</p>
       <Field
         label="Card number"
+        placeholder="1234 1234 1234 1234"
         autoComplete="cc-number"
         inputMode="numeric"
         trailing={<CardBrandLogo brand={detectBrand(onlyDigits(card.number))} />}
@@ -54,6 +59,7 @@ export function CardFields({
         />
         <Field
           label="CVC"
+          hint={cvcHint(card.number)}
           autoComplete="cc-csc"
           inputMode="numeric"
           maxLength={cvcLength(card.number)}
@@ -63,6 +69,7 @@ export function CardFields({
       <Field label="Name on card" autoComplete="cc-name" {...field('holder')} />
       <ChipGroup
         label="Installments"
+        hint="Choose 1 to pay everything at once"
         options={installmentOptions}
         value={String(installments)}
         onChange={(value) => onInstallments(Number(value))}

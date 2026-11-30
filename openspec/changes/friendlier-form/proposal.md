@@ -7,7 +7,7 @@ The "Card and delivery" form is hard to fill in. On a 375×667 phone only 4 of i
 ## What Changes
 
 - An introduction says where the customer is and what comes next: "Step 1 of 2. You'll see the total before you pay."
-- Three short sections instead of two: Card, Contact (email, full name, phone) and Delivery (address, city, postal code, department or region). City and postal code share a row when there is room.
+- Three short sections instead of two: Card, Contact (email, full name, phone) and Delivery (address, city, postal code, department or region). City and postal code share a row.
 - A note in the card section says that the card number and CVC never reach our servers.
 - Hints and examples where the format isn't obvious: card number, CVC, phone, address, postal code and installments.
 - An empty field asks for the value, and a wrong one says what is wrong.
@@ -33,6 +33,6 @@ None.
 
 ## Impact
 
-- `apps/frontend/src/pages/checkout/` (form, sections, validation messages) and an optional property of the design system's `Modal`.
+- `apps/frontend/src/pages/checkout/` (form, sections, validation messages) and one optional property each of the design system's `Modal` and `ChipGroup`.
 - `docs/architecture.md`: the form has three sections.
 - No API, dependency, infrastructure or stored data change.

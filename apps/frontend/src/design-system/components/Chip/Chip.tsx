@@ -30,6 +30,7 @@ export type ChipOption = { value: string; label: string };
 
 type ChipGroupProps = {
   label: string;
+  hint?: string;
   options: readonly ChipOption[];
   value: string;
   onChange: (value: string) => void;
@@ -43,8 +44,9 @@ const steps: Partial<Record<string, number>> = {
   ArrowUp: -1,
 };
 
-export function ChipGroup({ label, options, value, onChange, className }: ChipGroupProps) {
+export function ChipGroup({ label, hint, options, value, onChange, className }: ChipGroupProps) {
   const labelId = useId();
+  const hintId = useId();
   const chips = useRef<Array<HTMLButtonElement | null>>([]);
   const checkedIndex = options.findIndex((option) => option.value === value);
   const focusableIndex = checkedIndex === -1 ? 0 : checkedIndex;
@@ -68,6 +70,7 @@ export function ChipGroup({ label, options, value, onChange, className }: ChipGr
       <div
         role="radiogroup"
         aria-labelledby={labelId}
+        aria-describedby={hint ? hintId : undefined}
         onKeyDown={onKeyDown}
         className="flex flex-wrap gap-2"
       >
@@ -85,6 +88,11 @@ export function ChipGroup({ label, options, value, onChange, className }: ChipGr
           </Chip>
         ))}
       </div>
+      {hint && (
+        <span id={hintId} className="text-[13px] text-muted">
+          {hint}
+        </span>
+      )}
     </div>
   );
 }

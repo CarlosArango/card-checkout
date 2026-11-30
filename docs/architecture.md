@@ -356,7 +356,7 @@ Browser ──► CloudFront ─┬─► S3 (frontend, private, OAC)
 
 ## 8. Design
 
-**Wireframe decisions:** step 2 is one form with two sections; the terms checkbox lives in the summary; installments selector defaults to 1; one unit per purchase.
+**Wireframe decisions:** step 2 is one form with three sections (card, contact, delivery); the terms checkbox lives in the summary; installments selector defaults to 1; one unit per purchase.
 
 **Visual direction: "Tiendita"**, minimalist and friendly: white cards on a warm gray canvas, round shapes, one soft shadow and a single strawberry accent. It replaced the first direction ("Mercado Fino") after both were reviewed on a design canvas.
 
