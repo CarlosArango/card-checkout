@@ -31,6 +31,8 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 /** The longest acceptance token that `POST /transactions` takes. */
 const MAX_TOKEN_LENGTH = 512;
 
+const MAX_KEY_LENGTH = 4096;
+
 const STATUSES: Readonly<Record<string, TransactionStatus>> = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
@@ -111,6 +113,12 @@ const toAcceptance = (body: unknown): Acceptance | undefined => {
   return terms && personalData && { terms, personalData };
 };
 
+/** Not parsed: the gateway's PEM has spaces for line breaks, which Node rejects and `jose` takes. */
+const toTokenizationKey = (body: unknown): string | undefined => {
+  const key = field(field(body, 'data'), 'publicKey');
+  return typeof key === 'string' && key.length <= MAX_KEY_LENGTH ? key : undefined;
+};
+
 /** Calls the gateway's sandbox API. Error reasons never carry request or response bodies. */
 export class SandboxPaymentGateway implements PaymentGateway {
   constructor(
@@ -122,6 +130,16 @@ export class SandboxPaymentGateway implements PaymentGateway {
     const sent = await this.send('acceptance read', '/merchants/info', toAcceptance, {
       headers: { 'x-merchant-public-key': this.settings.publicKey },
     });
+    return mapErr(sent, toGatewayError);
+  }
+
+  async getTokenizationKey(): Promise<Result<string, GatewayError>> {
+    const sent = await this.send(
+      'tokenization key read',
+      '/tokens/keys/tokenization',
+      toTokenizationKey,
+      { headers: { Authorization: `Bearer ${this.settings.publicKey}` } },
+    );
     return mapErr(sent, toGatewayError);
   }
 

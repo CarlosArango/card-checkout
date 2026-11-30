@@ -59,6 +59,9 @@ export type AcceptanceResponse = {
   personalData: AcceptanceDocumentResponse;
 };
 
+/** The gateway's public key, as PEM, with which the browser encrypts a card. */
+export type TokenizationKeyResponse = { publicKey: string };
+
 export type TransactionResponse = {
   id: string;
   reference: string;

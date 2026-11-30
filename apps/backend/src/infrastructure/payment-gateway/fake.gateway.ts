@@ -38,6 +38,10 @@ export class FakePaymentGateway implements PaymentGateway {
     );
   }
 
+  getTokenizationKey(): Promise<Result<string, GatewayError>> {
+    return Promise.resolve(err(gatewayError('the fake gateway has no tokenization key')));
+  }
+
   charge(request: ChargeRequest): Promise<Result<GatewayCharge, ChargeRejected | GatewayError>> {
     const last4 = CARD_TOKEN.exec(request.cardToken)?.[1];
     if (!last4) return Promise.resolve(err(chargeRejected('unrecognized card token')));

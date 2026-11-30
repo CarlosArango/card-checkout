@@ -184,7 +184,7 @@ src/
   shared/errors.ts          DomainError union
   domain/{product,customer,delivery,transaction}/   entities + repository ports
   domain/payment/payment-gateway.port.ts
-  application/use-cases/    list-products, get-product, get-acceptance, create-and-pay-transaction, sync-transaction-status, handle-payment-event, get-customer, get-delivery
+  application/use-cases/    list-products, get-product, get-acceptance, get-tokenization-key, create-and-pay-transaction, sync-transaction-status, handle-payment-event, get-customer, get-delivery
   infrastructure/
     http/                   controllers + DTOs + error-to-HTTP mapper (no business logic)
     persistence/typeorm/    repository adapters + migrations + seed
@@ -195,17 +195,17 @@ src/
 - **Unit tests:** Jest mocks on the ports; no in-memory adapters.
 - **Errors to HTTP:**
 
-| Error                                                                            | Status |
-| -------------------------------------------------------------------------------- | ------ |
-| `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound` | 404    |
-| `InsufficientStock`, `InvalidStatusTransition`                                   | 409    |
-| `EventRejected` (only `POST /payment-events`)                                    | 401    |
-| `GatewayError` (`GET /acceptance`, `POST /payment-events`)                       | 502    |
-| Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                      | 400    |
+| Error                                                                               | Status |
+| ----------------------------------------------------------------------------------- | ------ |
+| `ProductNotFound`, `TransactionNotFound`, `CustomerNotFound`, `DeliveryNotFound`    | 404    |
+| `InsufficientStock`, `InvalidStatusTransition`                                      | 409    |
+| `EventRejected` (only `POST /payment-events`)                                       | 401    |
+| `GatewayError` (`GET /acceptance`, `GET /tokenization-key`, `POST /payment-events`) | 502    |
+| Validation (pipe with `whitelist` + `forbidNonWhitelisted`)                         | 400    |
 
 `PAYMENT_GATEWAY` (`fake` by default, or `sandbox`) picks the adapter at startup; tests and local development use `FakePaymentGateway`. It mirrors the sandbox test cards from a card token shaped `tok_fake_<last4>_<suffix>`: `4242` is APPROVED, `1111` is DECLINED, and other digits are ERROR. A charge answers PENDING with a gateway id `fake_<STATUS>_<uuid>`, and the first status read returns that status. Keeping the status in the id makes the fake stateless, so it works across Lambda instances. An unrecognized token is a rejected charge, and an unrecognized id is a `GatewayError`. The fake rejects every payment event.
 
-A charge fails in two ways. `ChargeRejected` (a 4xx other than 408) means the gateway did not charge, and the transaction becomes ERROR. `GatewayError` (timeout, network failure, 408, 5xx or unreadable answer) means the result is unclear, so the transaction stays PENDING and nothing is written: the gateway may have charged. `GatewayError` reaches HTTP, as a 502, only from `GET /acceptance` and `POST /payment-events`; during sync it leaves the transaction PENDING.
+A charge fails in two ways. `ChargeRejected` (a 4xx other than 408) means the gateway did not charge, and the transaction becomes ERROR. `GatewayError` (timeout, network failure, 408, 5xx or unreadable answer) means the result is unclear, so the transaction stays PENDING and nothing is written: the gateway may have charged. `GatewayError` reaches HTTP, as a 502, only from `GET /acceptance`, `GET /tokenization-key` and `POST /payment-events`; during sync it leaves the transaction PENDING.
 
 ### API (`/api/v1`), documented with public Swagger
 
@@ -214,6 +214,7 @@ A charge fails in two ways. `ChargeRejected` (a 4xx other than 408) means the ga
 | GET    | `/products`         | list with stock                                                                                                                                                       |
 | GET    | `/products/:id`     | includes both fees and `totalInCents` for one unit, so the summary computes nothing                                                                                   |
 | GET    | `/acceptance`       | the terms and personal-data documents: token and link of each, from the gateway; 502 when it fails                                                                    |
+| GET    | `/tokenization-key` | the gateway's public encryption key, as PEM; 502 when it fails or in `fake` mode                                                                                      |
 | POST   | `/transactions`     | `Idempotency-Key` header; body: `{ productId, quantity: 1, customer, delivery, card: { token, brand, last4 }, acceptanceToken, personalDataAuthToken, installments }` |
 | GET    | `/transactions/:id` | if still PENDING, syncs with the gateway (`SyncTransactionStatus`, the only place that queries its status apart from confirming an event)                             |
 | POST   | `/payment-events`   | called by the gateway; 401 unless the event is genuine, 502 if it can't be read back, otherwise 200 with an empty body                                                |
@@ -253,7 +254,7 @@ A charge fails in two ways. `ChargeRejected` (a 4xx other than 408) means the ga
 Exact URLs, keys and flows come from the gateway's public docs. **Verify each endpoint in its docs before implementing it.**
 
 1. **Backend:** `GET /acceptance` gets two acceptance tokens with the public key: the terms acceptance token and the personal-data authorization token. The browser can't make this call, because the gateway's endpoint answers the CORS preflight for its required header without CORS headers. The frontend asks for them when the summary opens, because they expire, and shows both links.
-2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
+2. **Frontend:** tokenizes the card directly with the gateway using the public key: it gets the gateway's encryption key from `GET /tokenization-key`, because the gateway's key endpoint answers browsers without CORS headers, encrypts the card as a JWE (RSA-OAEP-256, A256GCM) and posts it. With `VITE_PAYMENT_GATEWAY=fake` it builds `tok_fake_<last4>_<uuid>` locally instead. **Card number and CVC never touch our API;** the card token only passes through it to the gateway and is never stored, logged or returned.
 3. **Backend:** signs `sha256(reference + amountInCents + currency + integritySecret)` and creates the transaction with the private key, sending card token, both acceptance tokens, installments, email and reference.
 4. **Backend:** queries the gateway transaction status with the private key when `GET /transactions/:id` finds it PENDING. A VOIDED status is recorded as DECLINED.
 5. **Backend:** receives the gateway's events at `POST /payment-events`. An event is only a signal:

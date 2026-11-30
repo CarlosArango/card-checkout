@@ -13,6 +13,7 @@ The API SHALL serve these routes under `/api/v1`:
 - `GET /products`;
 - `GET /products/:id`;
 - `GET /acceptance`;
+- `GET /tokenization-key`;
 - `POST /transactions`;
 - `GET /transactions/:id`;
 - `POST /payment-events`;
@@ -46,6 +47,11 @@ Each SHALL return JSON shaped as the shared contract types, except `POST /paymen
 - **WHEN** a client requests `GET /api/v1/acceptance`
 - **THEN** the response is 200 with the terms and the personal-data documents, each with its token and `https` link
 
+#### Scenario: Get the tokenization key
+
+- **WHEN** a client requests `GET /api/v1/tokenization-key` in sandbox mode
+- **THEN** the response is 200 with the gateway's public encryption key and `Cache-Control: no-store`
+
 ### Requirement: Domain errors map to HTTP status codes
 
 A failed request SHALL return its error's status code, with a JSON body holding the status code, a human-readable message and a `code` equal to the error type:
@@ -75,6 +81,11 @@ An unexpected failure SHALL return 500. Neither 500 nor 502 SHALL include intern
 #### Scenario: Gateway failure while getting the documents
 
 - **WHEN** a client requests the acceptance documents and the gateway fails
+- **THEN** the response is 502 with code `GatewayError` and no gateway details
+
+#### Scenario: Gateway failure while getting the tokenization key
+
+- **WHEN** a client requests the tokenization key and the gateway fails, or the API is in fake mode
 - **THEN** the response is 502 with code `GatewayError` and no gateway details
 
 ### Requirement: Requests are validated at the boundary
@@ -139,7 +150,7 @@ The API SHALL serve an interactive OpenAPI UI at `/api/docs` and the OpenAPI JSO
 #### Scenario: OpenAPI document
 
 - **WHEN** a client requests `/api/docs-json`
-- **THEN** the response is an OpenAPI document listing all eight routes and the `Idempotency-Key` header
+- **THEN** the response is an OpenAPI document listing all nine routes and the `Idempotency-Key` header
 
 ### Requirement: Responses carry security headers and restricted CORS
 

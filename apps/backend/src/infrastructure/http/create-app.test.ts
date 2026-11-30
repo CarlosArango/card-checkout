@@ -27,6 +27,7 @@ describe('createApp', () => {
         '/api/v1/payment-events',
         '/api/v1/products',
         '/api/v1/products/{id}',
+        '/api/v1/tokenization-key',
         '/api/v1/transactions',
         '/api/v1/transactions/{id}',
       ]);

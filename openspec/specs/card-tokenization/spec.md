@@ -17,7 +17,7 @@ In `fake` mode the app SHALL produce a token shaped `tok_fake_<last4>_<random>`,
 
 ### Requirement: Sandbox mode sends the card encrypted
 
-In `sandbox` mode the app SHALL get the gateway's public encryption key, encrypt the card as a compact JWE (RSA-OAEP-256, A256GCM) and send only that payload to the gateway's card token endpoint with the public key as a bearer token. It SHALL return the token id from the answer. The card SHALL never be sent to our API or unencrypted.
+In `sandbox` mode the app SHALL get the gateway's public encryption key from our API's `GET /tokenization-key`, because browsers can't read it from the gateway, encrypt the card as a compact JWE (RSA-OAEP-256, A256GCM) and send only that payload to the gateway's card token endpoint with the public key as a bearer token. It SHALL return the token id from the answer. The card SHALL never be sent to our API or unencrypted.
 
 #### Scenario: Encrypted payload
 
@@ -27,7 +27,12 @@ In `sandbox` mode the app SHALL get the gateway's public encryption key, encrypt
 #### Scenario: No plain card data on the wire
 
 - **WHEN** a card is tokenized in sandbox mode
-- **THEN** no request URL, header or body contains the card number, and no request goes to our API
+- **THEN** no request URL, header or body contains the card number, and the only request to our API is the one for the key, with no body and no `Authorization` header
+
+#### Scenario: Key with spaces
+
+- **WHEN** the key is a PEM with spaces instead of line breaks
+- **THEN** the card is encrypted with it
 
 ### Requirement: Failures are reported by kind only
 
@@ -40,12 +45,12 @@ Tokenization SHALL end in a token or one failure kind: `rejected` when the token
 
 #### Scenario: Timeout
 
-- **WHEN** the gateway does not answer within 10 seconds
+- **WHEN** the API and the gateway do not answer within 10 seconds in total
 - **THEN** the result is `network`
 
 #### Scenario: Wrong key or unexpected body
 
-- **WHEN** the gateway answers 401, 500, or a body without a token id or encryption key
+- **WHEN** the gateway answers 401, 500 or a body without a token id, or our API answers 502 or a body without a key
 - **THEN** the result is `unavailable`
 
 #### Scenario: Nothing logged

@@ -30,6 +30,15 @@ describe('FakePaymentGateway', () => {
     fetchSpy.mockRestore();
   });
 
+  it('has no tokenization key and asks for none', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    await expect(gateway.getTokenizationKey()).resolves.toEqual(
+      err(gatewayError('the fake gateway has no tokenization key')),
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
   it.each<[string, TransactionStatus]>([
     ['4242', 'APPROVED'],
     ['1111', 'DECLINED'],
