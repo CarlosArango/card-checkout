@@ -13,7 +13,7 @@ Mobile-first single-page app and API to buy a product paying by card through a p
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   browser["Browser<br/>React SPA"] -->|HTTPS| cdn[CloudFront]
   cdn -->|static files| s3["S3<br/>frontend build"]
   cdn -->|"/api/*"| gw["API Gateway<br/>HTTP API"]
@@ -59,6 +59,7 @@ flowchart LR
 ```
 apps/backend/    NestJS API: domain, application, infrastructure
 apps/frontend/   React SPA: app, domain, infrastructure, state, design-system, pages
+packages/        types shared by the API and the SPA
 infra/           AWS CDK stacks
 docs/            architecture and deployment guide
 openspec/        specs and the history of every change
