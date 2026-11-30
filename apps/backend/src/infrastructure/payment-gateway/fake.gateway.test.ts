@@ -1,6 +1,6 @@
 import type { ChargeRequest } from '../../domain/payment/payment-gateway.port';
 import type { TransactionStatus } from '../../domain/transaction/transaction';
-import { gatewayError } from '../../shared/errors';
+import { chargeRejected, eventRejected, gatewayError } from '../../shared/errors';
 import { err, ok } from '../../shared/result';
 import { FakePaymentGateway } from './fake.gateway';
 
@@ -45,10 +45,14 @@ describe('FakePaymentGateway', () => {
     'rejects the unrecognized token %s',
     async (token) => {
       await expect(gateway.charge(aCharge(token))).resolves.toEqual(
-        err(gatewayError('unrecognized card token')),
+        err(chargeRejected('unrecognized card token')),
       );
     },
   );
+
+  it('rejects every event', async () => {
+    await expect(gateway.confirmEvent()).resolves.toEqual(err(eventRejected()));
+  });
 
   it.each(['g1', 'fake_PENDING_id-1', 'fake_APPROVED_'])(
     'rejects the unknown gateway id %s',

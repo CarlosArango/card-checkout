@@ -1,4 +1,4 @@
-import type { GatewayError } from '../../shared/errors';
+import type { ChargeRejected, EventRejected, GatewayError } from '../../shared/errors';
 import type { Result } from '../../shared/result';
 import type { TransactionStatus } from '../transaction/transaction';
 
@@ -25,8 +25,20 @@ export type Acceptance = {
   readonly personalData: AcceptanceDocument;
 };
 
+/** A transaction as the gateway reports it when asked, not as an event claims it. */
+export type ConfirmedCharge = GatewayCharge & {
+  readonly reference: string;
+  readonly amountInCents: number;
+  readonly currency: string;
+};
+
 export interface PaymentGateway {
   getAcceptance(): Promise<Result<Acceptance, GatewayError>>;
-  charge(request: ChargeRequest): Promise<Result<GatewayCharge, GatewayError>>;
+  /** `GatewayError` means the result is unclear: the gateway may have charged. */
+  charge(request: ChargeRequest): Promise<Result<GatewayCharge, ChargeRejected | GatewayError>>;
   getStatus(gatewayTransactionId: string): Promise<Result<TransactionStatus, GatewayError>>;
+  /** Proves an event genuine and reads its transaction back; null if it is another kind of event. */
+  confirmEvent(
+    event: unknown,
+  ): Promise<Result<ConfirmedCharge | null, EventRejected | GatewayError>>;
 }

@@ -3,6 +3,7 @@ import type { DomainError } from '../../shared/errors';
 import {
   customerNotFound,
   deliveryNotFound,
+  eventRejected,
   gatewayError,
   idempotencyKeyTaken,
   insufficientStock,
@@ -25,6 +26,7 @@ describe('toHttpException', () => {
       409,
       'Cannot change status from APPROVED to DECLINED',
     ],
+    [eventRejected(), 401, 'The payment event is not genuine'],
     [gatewayError('timeout'), 502, 'The payment gateway is not available'],
   ])('maps %o to %i with its code', (error, status, message) => {
     const exception = toHttpException(error);

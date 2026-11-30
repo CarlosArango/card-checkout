@@ -24,6 +24,7 @@ describe('createApp', () => {
         '/api/v1/acceptance',
         '/api/v1/customers/{id}',
         '/api/v1/deliveries/{id}',
+        '/api/v1/payment-events',
         '/api/v1/products',
         '/api/v1/products/{id}',
         '/api/v1/transactions',

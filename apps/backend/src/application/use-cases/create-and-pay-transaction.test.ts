@@ -1,5 +1,6 @@
 import type { TransactionStatus } from '../../domain/transaction/transaction';
 import {
+  chargeRejected,
   gatewayError,
   idempotencyKeyTaken,
   insufficientStock,
@@ -175,15 +176,31 @@ describe('CreateAndPayTransaction', () => {
     expect(transactions.applyResolution).toHaveBeenCalledWith({ transaction: expected, effects });
   });
 
-  it('records a gateway failure as an ERROR transaction with stock released', async () => {
+  it('records a rejected charge as an ERROR transaction with stock released', async () => {
     const { useCase, transactions, gateway } = setup();
-    gateway.charge.mockResolvedValue(err(gatewayError('timeout')));
+    gateway.charge.mockResolvedValue(err(chargeRejected('charge rejected (422)')));
     const result = await useCase.execute(input);
     expect(result).toEqual(ok(aTransaction({ status: 'ERROR' })));
     expect(transactions.applyResolution).toHaveBeenCalledWith({
       transaction: aTransaction({ status: 'ERROR' }),
       effects: { deliveryStatus: 'CANCELLED', stockToRelease: 1 },
     });
+  });
+
+  it('leaves an unclear charge pending and writes nothing', async () => {
+    const { useCase, transactions, gateway } = setup();
+    gateway.charge.mockResolvedValue(err(gatewayError('timeout')));
+    expect(await useCase.execute(input)).toEqual(ok(aTransaction()));
+    expect(transactions.applyResolution).not.toHaveBeenCalled();
+  });
+
+  it('does not charge again when an unclear charge is retried', async () => {
+    const { useCase, transactions, gateway } = setup();
+    gateway.charge.mockResolvedValue(err(gatewayError('timeout')));
+    await useCase.execute(input);
+    transactions.findByIdempotencyKey.mockResolvedValue(aTransaction());
+    expect(await useCase.execute(input)).toEqual(ok(aTransaction()));
+    expect(gateway.charge).toHaveBeenCalledTimes(1);
   });
 
   it('returns the stored transaction when another request finalized it first', async () => {

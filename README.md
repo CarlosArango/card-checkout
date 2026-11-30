@@ -42,11 +42,17 @@ The API listens on `PORT` (3000 by default) under `/api/v1`, with interactive do
 
 A purchase answers `PENDING` first, and its first `GET /api/v1/transactions/:id` returns the final status. A token in any other format ends the purchase as `ERROR`.
 
-**`sandbox`** charges the payment gateway's sandbox. Put the sandbox's `PAYMENT_API_URL`, `PAYMENT_PUBLIC_KEY`, `PAYMENT_PRIVATE_KEY` and `PAYMENT_INTEGRITY_SECRET` in the root `.env`. The API refuses to start with production keys (only `pub_test_`, `prv_test_` and `test_integrity_` keys) or a URL that isn't a `sandbox.*` host. To check the keys end to end, charging the sandbox's approved and declined test cards:
+**`sandbox`** charges the payment gateway's sandbox. Put the sandbox's `PAYMENT_API_URL`, `PAYMENT_PUBLIC_KEY`, `PAYMENT_PRIVATE_KEY`, `PAYMENT_INTEGRITY_SECRET` and `PAYMENT_EVENTS_SECRET` in the root `.env`. The API refuses to start with production keys (only `pub_test_`, `prv_test_`, `test_integrity_` and `test_events_` ones) or a URL that isn't a `sandbox.*` host. To check the keys end to end, charging the sandbox's approved and declined test cards:
 
 ```bash
 pnpm --filter @card-checkout/backend test:sandbox
 ```
+
+In `sandbox` mode the gateway also reports each payment's result to `POST /api/v1/payment-events`, so a payment is recorded even if the customer closes the browser. The API checks that the event is genuine and reads the transaction back before recording anything. Current limits:
+
+- The gateway can't reach `localhost`, so events only arrive at a deployed site.
+- A charge whose result is unclear (a timeout, for example) stays `PENDING` until its event arrives. If none ever does, it keeps its unit of stock until someone fixes it by hand.
+- Events have not been tried against the live sandbox: check the first one by hand.
 
 ## Run the frontend
 
@@ -133,6 +139,12 @@ aws ssm put-parameter --type SecureString --name /card-checkout/payment/private-
 ```bash
 aws ssm put-parameter --type SecureString --name /card-checkout/payment/integrity-secret --value <test_integrity_...>
 ```
+
+```bash
+aws ssm put-parameter --type SecureString --name /card-checkout/payment/events-secret --value <test_events_...>
+```
+
+Then register `<SiteUrl>/api/v1/payment-events` as the events URL in the gateway's **sandbox** dashboard.
 
 If the repository is recreated or renamed, its subject changes: copy the new `sub_claim_prefix`, without `repo:`, into `REPOSITORY_SUBJECT` (`infra/lib/github-oidc-stack.ts`) and run `deploy:oidc` again. To read it:
 

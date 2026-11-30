@@ -7,6 +7,7 @@ import { GetAcceptance } from '../../application/use-cases/get-acceptance';
 import { GetCustomer } from '../../application/use-cases/get-customer';
 import { GetDelivery } from '../../application/use-cases/get-delivery';
 import { GetProduct } from '../../application/use-cases/get-product';
+import { HandlePaymentEvent } from '../../application/use-cases/handle-payment-event';
 import { ListProducts } from '../../application/use-cases/list-products';
 import { SyncTransactionStatus } from '../../application/use-cases/sync-transaction-status';
 import type { CustomerRepository } from '../../domain/customer/customer-repository.port';
@@ -24,6 +25,7 @@ import type { AppConfig } from './config';
 import { AcceptanceController } from './controllers/acceptance.controller';
 import { CustomersController } from './controllers/customers.controller';
 import { DeliveriesController } from './controllers/deliveries.controller';
+import { PaymentEventsController } from './controllers/payment-events.controller';
 import { ProductsController } from './controllers/products.controller';
 import { TransactionsController } from './controllers/transactions.controller';
 import {
@@ -47,6 +49,7 @@ export class AppModule implements OnApplicationShutdown {
         ProductsController,
         TransactionsController,
         AcceptanceController,
+        PaymentEventsController,
         CustomersController,
         DeliveriesController,
       ],
@@ -126,6 +129,12 @@ export class AppModule implements OnApplicationShutdown {
           provide: SyncTransactionStatus,
           useFactory: (transactions: TransactionRepository, gateway: PaymentGateway) =>
             new SyncTransactionStatus(transactions, gateway),
+          inject: [TRANSACTIONS, PAYMENT_GATEWAY],
+        },
+        {
+          provide: HandlePaymentEvent,
+          useFactory: (transactions: TransactionRepository, gateway: PaymentGateway) =>
+            new HandlePaymentEvent(transactions, gateway),
           inject: [TRANSACTIONS, PAYMENT_GATEWAY],
         },
       ],

@@ -18,6 +18,7 @@ const PAYMENT_PARAMETERS: Readonly<Record<string, string>> = {
   'public-key': 'PAYMENT_PUBLIC_KEY',
   'private-key': 'PAYMENT_PRIVATE_KEY',
   'integrity-secret': 'PAYMENT_INTEGRITY_SECRET',
+  'events-secret': 'PAYMENT_EVENTS_SECRET',
 };
 
 const isDatabaseSecret = (value: unknown): value is DatabaseSecret => {

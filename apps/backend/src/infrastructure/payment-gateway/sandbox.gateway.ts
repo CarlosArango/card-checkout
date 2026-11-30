@@ -3,21 +3,26 @@ import type {
   Acceptance,
   AcceptanceDocument,
   ChargeRequest,
+  ConfirmedCharge,
   GatewayCharge,
   PaymentGateway,
 } from '../../domain/payment/payment-gateway.port';
 import type { TransactionStatus } from '../../domain/transaction/transaction';
-import type { GatewayError } from '../../shared/errors';
-import { gatewayError } from '../../shared/errors';
+import type { ChargeRejected, EventRejected, GatewayError } from '../../shared/errors';
+import { chargeRejected, eventRejected, gatewayError } from '../../shared/errors';
 import type { Result } from '../../shared/result';
-import { err, flatMap, map, ok } from '../../shared/result';
+import { err, flatMap, map, mapErr, ok } from '../../shared/result';
+import { field, genuineProperties } from './event-signature';
 
 export type SandboxSettings = {
   readonly apiUrl: string;
   readonly publicKey: string;
   readonly privateKey: string;
   readonly integritySecret: string;
+  readonly eventsSecret: string;
 };
+
+type SendFailure = { readonly reason: string; readonly httpStatus?: number };
 
 type GatewayTransaction = { readonly id: string; readonly status: string };
 
@@ -45,14 +50,9 @@ export const integritySignature = (
     .digest('hex');
 
 const toStatus = (status: string): Result<TransactionStatus, GatewayError> => {
-  const mapped = STATUSES[status];
+  const mapped = Object.hasOwn(STATUSES, status) ? STATUSES[status] : undefined;
   return mapped ? ok(mapped) : err(gatewayError('unknown gateway status'));
 };
-
-const field = (value: unknown, name: string): unknown =>
-  typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)[name]
-    : undefined;
 
 const toTransaction = (body: unknown): GatewayTransaction | undefined => {
   const data = field(body, 'data');
@@ -62,6 +62,38 @@ const toTransaction = (body: unknown): GatewayTransaction | undefined => {
     ? { id, status }
     : undefined;
 };
+
+type GatewayPurchase = GatewayTransaction & {
+  readonly reference: string;
+  readonly amountInCents: number;
+  readonly currency: string;
+};
+
+const toPurchase =
+  (expectedId: string) =>
+  (body: unknown): GatewayPurchase | undefined => {
+    const transaction = toTransaction(body);
+    const data = field(body, 'data');
+    const reference = field(data, 'reference');
+    const amountInCents = field(data, 'amount_in_cents');
+    const currency = field(data, 'currency');
+    if (transaction?.id !== expectedId || typeof reference !== 'string') return;
+    if (typeof amountInCents !== 'number' || !Number.isSafeInteger(amountInCents)) return;
+    return typeof currency === 'string'
+      ? { ...transaction, reference, amountInCents, currency }
+      : undefined;
+  };
+
+const toGatewayError = ({ reason }: SendFailure): GatewayError => gatewayError(reason);
+
+/** Only a client error proves the gateway did not charge; a 408 may follow a charge. */
+const toChargeFailure = (failure: SendFailure): ChargeRejected | GatewayError => {
+  const { httpStatus = 0, reason } = failure;
+  const rejected = httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408;
+  return rejected ? chargeRejected(reason) : gatewayError(reason);
+};
+
+const transactionPath = (id: string): string => `/transactions/${encodeURIComponent(id)}`;
 
 const isHttps = (url: string): boolean => URL.canParse(url) && new URL(url).protocol === 'https:';
 
@@ -86,13 +118,16 @@ export class SandboxPaymentGateway implements PaymentGateway {
     private readonly http: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
-  getAcceptance(): Promise<Result<Acceptance, GatewayError>> {
-    return this.send('acceptance read', '/merchants/info', toAcceptance, {
+  async getAcceptance(): Promise<Result<Acceptance, GatewayError>> {
+    const sent = await this.send('acceptance read', '/merchants/info', toAcceptance, {
       headers: { 'x-merchant-public-key': this.settings.publicKey },
     });
+    return mapErr(sent, toGatewayError);
   }
 
-  async charge(request: ChargeRequest): Promise<Result<GatewayCharge, GatewayError>> {
+  async charge(
+    request: ChargeRequest,
+  ): Promise<Result<GatewayCharge, ChargeRejected | GatewayError>> {
     const body = {
       amount_in_cents: request.amountInCents,
       currency: request.currency,
@@ -117,22 +152,40 @@ export class SandboxPaymentGateway implements PaymentGateway {
       headers: this.privateHeaders(),
       body: JSON.stringify(body),
     });
-    return flatMap(sent, (transaction) =>
-      map(toStatus(transaction.status), (status) => ({
-        gatewayTransactionId: transaction.id,
-        status,
-      })),
-    );
+    return map(mapErr(sent, toChargeFailure), ({ id, status }) => {
+      const known = toStatus(status);
+      return { gatewayTransactionId: id, status: known.ok ? known.value : 'PENDING' };
+    });
   }
 
   async getStatus(gatewayTransactionId: string): Promise<Result<TransactionStatus, GatewayError>> {
     const sent = await this.send(
       'status read',
-      `/transactions/${encodeURIComponent(gatewayTransactionId)}`,
+      transactionPath(gatewayTransactionId),
       toTransaction,
       { method: 'GET', headers: this.privateHeaders() },
     );
-    return flatMap(sent, (transaction) => toStatus(transaction.status));
+    return flatMap(mapErr(sent, toGatewayError), (transaction) => toStatus(transaction.status));
+  }
+
+  async confirmEvent(
+    event: unknown,
+  ): Promise<Result<ConfirmedCharge | null, EventRejected | GatewayError>> {
+    const properties = genuineProperties(event, this.settings.eventsSecret);
+    if (!properties || field(event, 'environment') !== 'test') return err(eventRejected());
+    if (field(event, 'event') !== 'transaction.updated') return ok(null);
+
+    const id = field(field(field(event, 'data'), 'transaction'), 'id');
+    if (!properties.includes('transaction.id') || typeof id !== 'string' || id === '') {
+      return err(eventRejected());
+    }
+    const sent = await this.send('event read', transactionPath(id), toPurchase(id), {
+      method: 'GET',
+      headers: this.privateHeaders(),
+    });
+    return flatMap(mapErr(sent, toGatewayError), ({ id: gatewayTransactionId, status, ...rest }) =>
+      map(toStatus(status), (known) => ({ ...rest, gatewayTransactionId, status: known })),
+    );
   }
 
   private privateHeaders(): Record<string, string> {
@@ -147,7 +200,7 @@ export class SandboxPaymentGateway implements PaymentGateway {
     path: string,
     read: (body: unknown) => T | undefined,
     init: RequestInit,
-  ): Promise<Result<T, GatewayError>> {
+  ): Promise<Result<T, SendFailure>> {
     let response: Response;
     try {
       response = await this.http(`${this.settings.apiUrl}${path}`, {
@@ -155,12 +208,17 @@ export class SandboxPaymentGateway implements PaymentGateway {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
-      return err(gatewayError(`${action} failed: gateway unreachable or timed out`));
+      return err({ reason: `${action} failed: gateway unreachable or timed out` });
     }
-    if (!response.ok) return err(gatewayError(`${action} rejected (${response.status})`));
+    if (!response.ok) {
+      return err({
+        reason: `${action} rejected (${response.status})`,
+        httpStatus: response.status,
+      });
+    }
 
     const body: unknown = await response.json().catch(() => undefined);
     const value = read(body);
-    return value ? ok(value) : err(gatewayError(`${action} answered unexpectedly`));
+    return value ? ok(value) : err({ reason: `${action} answered unexpectedly` });
   }
 }

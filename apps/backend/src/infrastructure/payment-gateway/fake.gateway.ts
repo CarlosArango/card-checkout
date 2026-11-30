@@ -1,12 +1,13 @@
 import type {
   Acceptance,
   ChargeRequest,
+  ConfirmedCharge,
   GatewayCharge,
   PaymentGateway,
 } from '../../domain/payment/payment-gateway.port';
 import type { TransactionStatus } from '../../domain/transaction/transaction';
-import type { GatewayError } from '../../shared/errors';
-import { gatewayError } from '../../shared/errors';
+import type { ChargeRejected, EventRejected, GatewayError } from '../../shared/errors';
+import { chargeRejected, eventRejected, gatewayError } from '../../shared/errors';
 import type { Result } from '../../shared/result';
 import { err, ok } from '../../shared/result';
 
@@ -37,9 +38,9 @@ export class FakePaymentGateway implements PaymentGateway {
     );
   }
 
-  charge(request: ChargeRequest): Promise<Result<GatewayCharge, GatewayError>> {
+  charge(request: ChargeRequest): Promise<Result<GatewayCharge, ChargeRejected | GatewayError>> {
     const last4 = CARD_TOKEN.exec(request.cardToken)?.[1];
-    if (!last4) return Promise.resolve(err(gatewayError('unrecognized card token')));
+    if (!last4) return Promise.resolve(err(chargeRejected('unrecognized card token')));
     return Promise.resolve(
       ok({
         gatewayTransactionId: `fake_${outcomeFor(last4)}_${this.generateId()}`,
@@ -52,5 +53,9 @@ export class FakePaymentGateway implements PaymentGateway {
     const status = GATEWAY_ID.exec(gatewayTransactionId)?.[1] as FinalStatus | undefined;
     if (!status) return Promise.resolve(err(gatewayError('unknown gateway transaction')));
     return Promise.resolve(ok(status));
+  }
+
+  confirmEvent(): Promise<Result<ConfirmedCharge | null, EventRejected>> {
+    return Promise.resolve(err(eventRejected()));
   }
 }
