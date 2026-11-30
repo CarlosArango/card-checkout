@@ -8,6 +8,8 @@ import { CHECKOUT_KEY, loadCheckout } from '../../infrastructure/storage/checkou
 import { acceptance, detail, headphones, pourOver, weekender } from '../../test/fixtures';
 import { mockApi, ok } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
+import { testCard, testDetails } from './testData';
+import { cardValidators } from './validation/card';
 
 const productPath = `/products/${headphones.id}`;
 const checkoutPath = `${productPath}/checkout`;
@@ -348,6 +350,93 @@ describe('refresh', () => {
     await screen.findByText('This product is sold out');
     expect(screen.getByRole('dialog', { name: 'Summary' })).toBeInTheDocument();
   });
+});
+
+describe('test data', () => {
+  const fillButton = () => screen.getByRole('button', { name: 'Fill with test data' });
+  const globals = globalThis as unknown as { __PAYMENT__: { kind: string } };
+  const { __PAYMENT__: payment } = globals;
+  afterEach(() => {
+    globals.__PAYMENT__ = payment;
+  });
+
+  it('fills every field in one click, without submitting, and Continue opens the summary', async () => {
+    const tokenize = succeed();
+    const { user, store } = await open(tokenize);
+    await user.click(screen.getByRole('radio', { name: '3' }));
+    await user.click(fillButton());
+
+    for (const input of screen.getAllByRole('textbox')) expect(input).not.toHaveValue('');
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(tokenize).not.toHaveBeenCalled();
+    expect(store.getState().checkout.installments).toBe(3);
+    expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations();
+
+    await user.click(continueButton());
+    await summary();
+    expect(tokenize).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces what the fields hold and clears their errors', async () => {
+    const { user } = await open();
+    fill({ 'Card number': '1', Email: 'ana', CVC: '9' });
+    await user.click(continueButton());
+    await user.click(fillButton());
+    expect(field('Email')).toHaveValue('customer@example.com');
+    for (const input of screen.getAllByRole('textbox')) {
+      expect(input).not.toHaveAttribute('aria-invalid');
+    }
+  });
+
+  it('saves the delivery values and never the card', async () => {
+    const actions: unknown[] = [];
+    const record: Middleware = () => (next) => (action) => {
+      actions.push(action);
+      return next(action);
+    };
+    const { user, store } = await open(succeed(), [record]);
+    await user.click(fillButton());
+    expect(loadCheckout()?.details).toEqual(testDetails);
+
+    const { number, expiry } = testCard(new Date());
+    const places = JSON.stringify([
+      store.getState(),
+      actions,
+      { ...localStorage },
+      { ...sessionStorage },
+    ]);
+    for (const secret of [
+      number,
+      number.replaceAll(' ', ''),
+      expiry,
+      '"cvc"',
+      '"123"',
+      '"holder"',
+    ]) {
+      expect(places).not.toContain(secret);
+    }
+  });
+
+  it.each(['sandbox', 'fake'])('is offered in %s mode', async (kind) => {
+    globals.__PAYMENT__ = { kind };
+    await open();
+    expect(fillButton()).toBeInTheDocument();
+  });
+
+  it('is not offered in any other mode', async () => {
+    globals.__PAYMENT__ = { kind: 'other' };
+    await open();
+    expect(screen.queryByRole('button', { name: 'Fill with test data' })).not.toBeInTheDocument();
+  });
+
+  it.each([new Date(2026, 0, 1), new Date(2026, 11, 31), new Date(2098, 11, 31)])(
+    'has a valid card on %s',
+    (now) => {
+      for (const validate of Object.values(cardValidators)) {
+        expect(validate(testCard(now), now)).toBeUndefined();
+      }
+    },
+  );
 });
 
 describe('card data', () => {

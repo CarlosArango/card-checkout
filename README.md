@@ -83,6 +83,8 @@ In `fake` mode, try these cards with any future expiry and any CVC:
 | `4111 1111 1111 1111` | Declined, and the stock comes back |
 | `5555 5555 5555 4444` | Error, and the stock comes back    |
 
+"Fill with test data" in the form fills the approved card and a delivery address in one click. It shows in both modes, because neither charges real money.
+
 ## Checks
 
 The same commands run in CI on every pull request and push to `main`.
