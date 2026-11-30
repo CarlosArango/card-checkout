@@ -80,9 +80,9 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('checkout over the product', () => {
-  it('opens from Pay with card and closes back to the product with focus on the button', async () => {
+  it('opens from Pay with credit card and closes back to the product with focus on the button', async () => {
     const { user, router } = renderApp(productPath);
-    const pay = await screen.findByRole('button', { name: 'Pay with card' });
+    const pay = await screen.findByRole('button', { name: 'Pay with credit card' });
     await user.click(pay);
 
     expect(router.state.location.pathname).toBe(checkoutPath);
@@ -91,7 +91,7 @@ describe('checkout over the product', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(router.state.location.pathname).toBe(productPath);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pay with card' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Pay with credit card' })).toHaveFocus();
   });
 
   it('returns to the product when it is sold out', async () => {

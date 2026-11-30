@@ -67,11 +67,11 @@ The frontend reads `VITE_API_URL` from the repository root `.env` (copy it from 
 
 ### Buying a product
 
-1. **Product** (`/products/:id`): Pay with card opens the checkout over the page.
+1. **Product** (`/products/:id`): Pay with credit card opens the checkout over the page.
 2. **Card and delivery** (`/products/:id/checkout`): the browser turns the card into a token. The number and CVC never reach this API, Redux or storage.
 3. **Summary** (`/products/:id/checkout/summary`): the amounts, as the API calculates them, and the two documents to accept. Their links and tokens come from `GET /api/v1/acceptance`, because the gateway doesn't let a browser ask for them.
 4. **Status** (`/transactions/:id`): follows the payment until it is final.
-5. **Back to the product**, with its updated stock.
+5. **Back to the product**, with its updated stock, by itself 10 seconds after the result.
 
 Each payment's `Idempotency-Key` is saved before sending it, and used again until the API answers, even after a refresh. So paying again after a lost connection never charges twice.
 

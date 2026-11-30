@@ -9,7 +9,7 @@ function Page({ onClose = () => undefined }: { onClose?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <main>
-      <Button onClick={() => setOpen(true)}>Pay with card</Button>
+      <Button onClick={() => setOpen(true)}>Pay with credit card</Button>
       <Modal
         open={open}
         title="Card and delivery"
@@ -29,7 +29,7 @@ async function openModal() {
   const user = userEvent.setup();
   const onClose = jest.fn();
   render(<Page onClose={onClose} />);
-  const opener = screen.getByRole('button', { name: 'Pay with card' });
+  const opener = screen.getByRole('button', { name: 'Pay with credit card' });
   await user.click(opener);
   return {
     user,
@@ -62,7 +62,7 @@ describe('Modal', () => {
   it('closes from the close button and the scrim', async () => {
     const { user, onClose } = await openModal();
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await user.click(screen.getByRole('button', { name: 'Pay with card' }));
+    await user.click(screen.getByRole('button', { name: 'Pay with credit card' }));
     const scrim = document.querySelector('[aria-hidden="true"].bg-scrim');
     expect(scrim).not.toBeNull();
     await user.click(scrim as Element);

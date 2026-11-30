@@ -88,7 +88,7 @@ function ProductDetails({ product }: { product: ProductDetailResponse }) {
             disabledReason={soldOut ? 'This product is sold out' : undefined}
             onClick={() => void navigate('checkout')}
           >
-            Pay with card
+            Pay with credit card
           </Button>
         </div>
       </div>

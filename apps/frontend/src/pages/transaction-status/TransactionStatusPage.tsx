@@ -5,6 +5,7 @@ import { Button, buttonStyles } from '../../design-system';
 import { baseApi } from '../../infrastructure/api/baseApi';
 import { purchaseCompleted } from '../../state/checkout/checkoutSlice';
 import { TransactionDetails } from './components/TransactionDetails';
+import { useReturnToProduct } from './hooks/useReturnToProduct';
 import { useTransactionPolling } from './hooks/useTransactionPolling';
 
 const messages = {
@@ -45,6 +46,10 @@ function Status({ id }: { id: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { transaction, notFound, failed, slow, retry } = useTransactionPolling(id);
   const status = transaction?.status;
+  const { returning, stay } = useReturnToProduct(
+    transaction?.productId,
+    status !== undefined && status !== 'PENDING',
+  );
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -68,6 +73,9 @@ function Status({ id }: { id: string }) {
           {title}
         </h1>
         <p className="m-0 text-base text-muted">{text}</p>
+        {returning && (
+          <p className="m-0 text-base text-ink">You'll go back to the product in 10 seconds.</p>
+        )}
         {slow && (
           <p className="m-0 text-base text-ink">
             It's taking longer than usual. You can leave this page: your payment goes on.
@@ -103,6 +111,18 @@ function Status({ id }: { id: string }) {
           >
             Back to the product
           </Link>
+        )}
+        {returning && (
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              stay();
+              heading.current?.focus();
+            }}
+          >
+            Stay on this page
+          </Button>
         )}
       </div>
     </section>

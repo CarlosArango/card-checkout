@@ -143,7 +143,7 @@ describe('acceptance', () => {
     const { user } = await open();
     await user.click(await terms());
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'Pay with card' }));
+    await user.click(screen.getByRole('button', { name: 'Pay with credit card' }));
     await fillCard(user);
     expect(await terms()).not.toBeChecked();
     expect(requests.filter(({ path }) => path === '/acceptance')).toHaveLength(2);
