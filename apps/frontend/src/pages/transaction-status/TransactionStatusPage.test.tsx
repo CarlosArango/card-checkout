@@ -202,6 +202,7 @@ describe('final status', () => {
       await heading('Card declined');
     };
     await buy();
+    expect(screen.getByRole('button', { name: 'Stay on this page' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Try again' }));
     await buy();
     const keys = requests
@@ -209,6 +210,93 @@ describe('final status', () => {
       .map(({ headers }) => headers.get('Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(2);
+  });
+});
+
+describe('return to the product', () => {
+  beforeEach(() => jest.useFakeTimers());
+  const message = () => screen.queryByText("You'll go back to the product in 10 seconds.");
+  const stayButton = () => screen.queryByRole('button', { name: 'Stay on this page' });
+  const arrive = async (state: unknown = { justPaid: true }) => {
+    const app = renderApp('/');
+    await act(() => app.router.navigate(statusPath, { state }));
+    await wait(0);
+    return app;
+  };
+  const answer = (...statuses: TransactionStatus[]) =>
+    mockApi({
+      '/products': ok([headphones]),
+      [productPath]: ok(detail({ ...headphones, stock: 4 })),
+      [statusPath]: statuses.map(as),
+    });
+
+  it.each(['APPROVED', 'DECLINED', 'ERROR'] as const)(
+    'happens 10 seconds after %s, with the new stock',
+    async (status) => {
+      answer(status);
+      const { router } = await arrive();
+      expect(message()!.closest('[aria-live="polite"]')).not.toBeNull();
+      await wait(9_500);
+      expect(router.state.location.pathname).toBe(statusPath);
+      await wait(600);
+      expect(router.state.location.pathname).toBe(productPath);
+      expect(router.state.historyAction).toBe('REPLACE');
+      expect(screen.getByText('Only 4 left')).toBeInTheDocument();
+    },
+  );
+
+  it('counts from the final status, not while pending', async () => {
+    answer(...Array<TransactionStatus>(8).fill('PENDING'), 'APPROVED');
+    const { router } = await arrive();
+    await wait(12_000);
+    expect(router.state.location.pathname).toBe(statusPath);
+    expect(message()).not.toBeInTheDocument();
+    await wait(4_000);
+    expect(message()).toBeInTheDocument();
+    await wait(8_500);
+    expect(router.state.location.pathname).toBe(statusPath);
+    await wait(2_000);
+    expect(router.state.location.pathname).toBe(productPath);
+  });
+
+  it('is cancelled by Stay on this page, which keeps the focus', async () => {
+    answer('APPROVED');
+    const { router, container } = await arrive();
+    jest.useRealTimers();
+    expect(await axe(container)).toHaveNoViolations();
+    jest.useFakeTimers();
+    act(() => stayButton()!.focus());
+    fireEvent.click(stayButton()!);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    expect(message()).not.toBeInTheDocument();
+    expect(stayButton()).not.toBeInTheDocument();
+    await wait(60_000);
+    expect(router.state.location.pathname).toBe(statusPath);
+  });
+
+  it('does not move who pressed Stay before the 10 seconds', async () => {
+    answer('DECLINED');
+    const { router } = await arrive();
+    await wait(5_000);
+    fireEvent.click(stayButton()!);
+    await wait(10_000);
+    expect(router.state.location.pathname).toBe(statusPath);
+  });
+
+  it('does not move who pressed Try again', async () => {
+    answer('DECLINED');
+    const { router } = await arrive();
+    fireEvent.click(screen.getByRole('link', { name: 'Try again' }));
+    await wait(15_000);
+    expect(router.state.location.pathname).toBe(`${productPath}/checkout`);
+  });
+
+  it('does not happen when the result is opened from a link', async () => {
+    answer('APPROVED');
+    const { router } = await arrive(null);
+    expect(stayButton()).not.toBeInTheDocument();
+    await wait(60_000);
+    expect(router.state.location.pathname).toBe(statusPath);
   });
 });
 
@@ -259,13 +347,13 @@ describe('stock', () => {
     });
     const { router } = renderApp(productPath);
     await wait(0);
-    expect(screen.getByRole('button', { name: 'Pay with card' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pay with credit card' })).toBeDisabled();
     await act(() => router.navigate(statusPath));
     await wait(0);
     await wait(2_000);
     fireEvent.click(screen.getByRole('link', { name: 'Back to the product' }));
     expect(screen.queryByText('Sold out')).not.toBeInTheDocument();
     await wait(0);
-    expect(screen.getByRole('button', { name: 'Pay with card' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pay with credit card' })).toBeEnabled();
   });
 });

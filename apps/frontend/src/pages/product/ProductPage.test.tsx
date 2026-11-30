@@ -24,7 +24,7 @@ describe('product page', () => {
       'fetchpriority',
       'high',
     );
-    expect(screen.getByRole('button', { name: 'Pay with card' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pay with credit card' })).toBeEnabled();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -48,7 +48,7 @@ describe('product page', () => {
     });
     const { router } = renderApp(path(pourOver.id));
     await screen.findByRole('heading', { level: 1, name: pourOver.name });
-    expect(screen.queryByText(/left/)).not.toBeInTheDocument();
+    expect(screen.getByText('12 available')).toHaveClass('bg-line');
 
     await act(() => router.navigate('/'));
     await screen.findByRole('link', { name: pourOver.name });
@@ -102,10 +102,10 @@ describe('product page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
   });
 
-  it('disables Pay with card for a sold-out product and says why', async () => {
+  it('disables Pay with credit card for a sold-out product and says why', async () => {
     mockApi({ [path(weekender.id)]: ok(detail(weekender)) });
     renderApp(path(weekender.id));
-    const button = await screen.findByRole('button', { name: 'Pay with card' });
+    const button = await screen.findByRole('button', { name: 'Pay with credit card' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription('This product is sold out');
     expect(screen.getByText('Sold out')).toBeInTheDocument();

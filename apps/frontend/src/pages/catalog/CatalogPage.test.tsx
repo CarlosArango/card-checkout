@@ -34,7 +34,7 @@ describe('store page', () => {
     expect((await card(headphones.name)).getByText('Only 5 left')).toHaveClass('bg-butter');
     expect((await card(weekender.name)).getByText('Sold out')).toBeInTheDocument();
     const plenty = await card(pourOver.name);
-    expect(plenty.queryByText(/left|Sold out/)).not.toBeInTheDocument();
+    expect(plenty.getByText('12 available')).toHaveClass('bg-line');
   });
 
   it('lays the cards out in one, two and three columns', async () => {
