@@ -36,9 +36,10 @@ export class CardCheckoutStack extends Stack {
   constructor(scope: Construct, id: string, props: CardCheckoutStackProps) {
     super(scope, id, props);
 
-    // Network: a NAT instance instead of a NAT Gateway (≈ USD 7 vs 37 a month).
+    // Network: a NAT instance instead of a NAT Gateway (≈ USD 10 vs 37 a month).
     const nat = ec2.NatProvider.instanceV2({
-      instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.NANO),
+      instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.MICRO),
+      defaultAllowedTraffic: ec2.NatTrafficDirection.OUTBOUND_ONLY,
     });
     const vpc = new ec2.Vpc(this, 'Vpc', {
       maxAzs: 2,
@@ -50,6 +51,10 @@ export class CardCheckoutStack extends Stack {
       ],
     });
     nat.connections.allowFrom(ec2.Peer.ipv4(vpc.vpcCidrBlock), ec2.Port.allTraffic());
+    // Its setup needs the internet, and the gateway can't detach while the instance has an address.
+    for (const instance of nat.gatewayInstances) {
+      instance.node.addDependency(vpc.publicSubnets[0]!.internetConnectivityEstablished);
+    }
 
     const functionsSecurityGroup = new ec2.SecurityGroup(this, 'FunctionsSecurityGroup', {
       vpc,
