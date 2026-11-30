@@ -50,7 +50,7 @@ When a transaction becomes declined or error, the system SHALL return the reserv
 
 ### Requirement: Get a transaction, syncing it if pending
 
-Getting a transaction by id SHALL return it in its current state; if it is pending and has a gateway transaction id, the system SHALL first ask the gateway for its status and record any final status. This is the only place that queries the gateway for status.
+Getting a transaction by id SHALL return it in its current state; if it is pending and has a gateway transaction id, the system SHALL first ask the gateway for its status and record any final status. Apart from confirming a payment event, this is the only place that queries the gateway for status.
 
 #### Scenario: Final transaction
 
