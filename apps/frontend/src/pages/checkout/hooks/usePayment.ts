@@ -59,7 +59,10 @@ export function usePayment(card: SubmittedCheckout, cardToken: string) {
 
     if (result.kind === 'recorded') {
       dispatch(paymentRecorded(result.transactionId));
-      void navigate(`/transactions/${result.transactionId}`, { replace: true });
+      void navigate(`/transactions/${result.transactionId}`, {
+        replace: true,
+        state: { justPaid: true },
+      });
       return;
     }
     setFailure(result.kind);

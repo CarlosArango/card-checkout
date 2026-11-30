@@ -6,8 +6,8 @@ import { Button } from './Button';
 describe('Button', () => {
   it('calls its handler when clicked', async () => {
     const onClick = jest.fn();
-    render(<Button onClick={onClick}>Pay with card</Button>);
-    await userEvent.click(screen.getByRole('button', { name: 'Pay with card' }));
+    render(<Button onClick={onClick}>Pay with credit card</Button>);
+    await userEvent.click(screen.getByRole('button', { name: 'Pay with credit card' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
@@ -15,10 +15,10 @@ describe('Button', () => {
     const onClick = jest.fn();
     render(
       <Button loading onClick={onClick}>
-        Pay with card
+        Pay with credit card
       </Button>,
     );
-    const button = screen.getByRole('button', { name: 'Pay with card' });
+    const button = screen.getByRole('button', { name: 'Pay with credit card' });
     expect(button).toHaveAttribute('aria-busy', 'true');
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
@@ -27,10 +27,10 @@ describe('Button', () => {
   it('shows the disabled reason and links it to the button', () => {
     render(
       <Button disabled disabledReason="Out of stock">
-        Pay with card
+        Pay with credit card
       </Button>,
     );
-    const button = screen.getByRole('button', { name: 'Pay with card' });
+    const button = screen.getByRole('button', { name: 'Pay with credit card' });
     expect(button).toBeDisabled();
     expect(screen.getByText('Out of stock')).toBeVisible();
     expect(button).toHaveAccessibleDescription('Out of stock');
