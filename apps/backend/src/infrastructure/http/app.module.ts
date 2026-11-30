@@ -7,6 +7,7 @@ import { GetAcceptance } from '../../application/use-cases/get-acceptance';
 import { GetCustomer } from '../../application/use-cases/get-customer';
 import { GetDelivery } from '../../application/use-cases/get-delivery';
 import { GetProduct } from '../../application/use-cases/get-product';
+import { GetTokenizationKey } from '../../application/use-cases/get-tokenization-key';
 import { HandlePaymentEvent } from '../../application/use-cases/handle-payment-event';
 import { ListProducts } from '../../application/use-cases/list-products';
 import { SyncTransactionStatus } from '../../application/use-cases/sync-transaction-status';
@@ -27,6 +28,7 @@ import { CustomersController } from './controllers/customers.controller';
 import { DeliveriesController } from './controllers/deliveries.controller';
 import { PaymentEventsController } from './controllers/payment-events.controller';
 import { ProductsController } from './controllers/products.controller';
+import { TokenizationKeyController } from './controllers/tokenization-key.controller';
 import { TransactionsController } from './controllers/transactions.controller';
 import {
   CONFIG,
@@ -49,6 +51,7 @@ export class AppModule implements OnApplicationShutdown {
         ProductsController,
         TransactionsController,
         AcceptanceController,
+        TokenizationKeyController,
         PaymentEventsController,
         CustomersController,
         DeliveriesController,
@@ -107,6 +110,11 @@ export class AppModule implements OnApplicationShutdown {
         {
           provide: GetAcceptance,
           useFactory: (gateway: PaymentGateway) => new GetAcceptance(gateway),
+          inject: [PAYMENT_GATEWAY],
+        },
+        {
+          provide: GetTokenizationKey,
+          useFactory: (gateway: PaymentGateway) => new GetTokenizationKey(gateway),
           inject: [PAYMENT_GATEWAY],
         },
         {

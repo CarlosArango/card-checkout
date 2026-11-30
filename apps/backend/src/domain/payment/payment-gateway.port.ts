@@ -34,6 +34,8 @@ export type ConfirmedCharge = GatewayCharge & {
 
 export interface PaymentGateway {
   getAcceptance(): Promise<Result<Acceptance, GatewayError>>;
+  /** The public key, as the gateway sends it, with which the browser encrypts a card. */
+  getTokenizationKey(): Promise<Result<string, GatewayError>>;
   /** `GatewayError` means the result is unclear: the gateway may have charged. */
   charge(request: ChargeRequest): Promise<Result<GatewayCharge, ChargeRejected | GatewayError>>;
   getStatus(gatewayTransactionId: string): Promise<Result<TransactionStatus, GatewayError>>;

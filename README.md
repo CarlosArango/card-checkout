@@ -61,7 +61,7 @@ pnpm --filter @card-checkout/frontend dev       # http://localhost:5173
 pnpm --filter @card-checkout/frontend build     # writes apps/frontend/dist
 ```
 
-`VITE_PAYMENT_GATEWAY` picks how the browser turns the card into a token: `fake` (the default) needs no keys and no network, and `sandbox` encrypts the card and sends it to the payment gateway's sandbox. Set it to the same value as `PAYMENT_GATEWAY`: otherwise every purchase ends as `ERROR`. With `sandbox`, the build fails unless `VITE_PAYMENT_API_URL` is an `https` URL on a `sandbox.*` host and `VITE_PAYMENT_PUBLIC_KEY` starts with `pub_test_`.
+`VITE_PAYMENT_GATEWAY` picks how the browser turns the card into a token: `fake` (the default) needs no keys and no network, and `sandbox` encrypts the card and sends it to the payment gateway's sandbox. The key it encrypts with comes from `GET /api/v1/tokenization-key`, because the gateway doesn't let a browser read it. Set it to the same value as `PAYMENT_GATEWAY`: otherwise every purchase ends as `ERROR`. With `sandbox`, the build fails unless `VITE_PAYMENT_API_URL` is an `https` URL on a `sandbox.*` host and `VITE_PAYMENT_PUBLIC_KEY` starts with `pub_test_`.
 
 The frontend reads `VITE_API_URL` from the repository root `.env` (copy it from `.env.example`: `http://localhost:3000/api/v1`) and the build fails without it. Start the API first: the store at `/` lists its products, and each one opens at `/products/:id`.
 

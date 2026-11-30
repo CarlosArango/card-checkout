@@ -112,6 +112,47 @@ describe('SandboxPaymentGateway', () => {
     });
   });
 
+  describe('getTokenizationKey', () => {
+    const answer = (publicKey?: unknown) => json(200, { data: { publicKey } });
+
+    it('reads the key with the public key and returns it unchanged', async () => {
+      const key = '-----BEGIN PUBLIC KEY----- AAAA BBBB -----END PUBLIC KEY-----';
+      const { http, gateway } = gatewayAnswering(answer(key));
+
+      await expect(gateway.getTokenizationKey()).resolves.toEqual(ok(key));
+
+      expect(http).toHaveBeenCalledTimes(1);
+      const [url, init] = http.mock.calls[0]!;
+      expect(url).toBe('https://sandbox.example.co/v1/tokens/keys/tokenization');
+      expect(init?.headers).toEqual({ Authorization: 'Bearer pub_test_merchant' });
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('accepts a key of 4096 characters', async () => {
+      const key = 'a'.repeat(4096);
+      const { gateway } = gatewayAnswering(answer(key));
+      await expect(gateway.getTokenizationKey()).resolves.toEqual(ok(key));
+    });
+
+    const unexpected = 'tokenization key read answered unexpectedly';
+    const unreachable = 'tokenization key read failed: gateway unreachable or timed out';
+    it.each<[string, Response | Error, string]>([
+      ['a network failure', new TypeError('fetch failed'), unreachable],
+      ['a timeout', new DOMException('timed out', 'TimeoutError'), unreachable],
+      ['a 401', json(401, { error: 'secret' }), 'tokenization key read rejected (401)'],
+      ['a 500', json(500, { error: 'secret' }), 'tokenization key read rejected (500)'],
+      ['a missing key', answer(), unexpected],
+      ['an empty key', answer(''), unexpected],
+      ['a key that is not text', answer(['a']), unexpected],
+      ['a long key', answer('a'.repeat(4097)), unexpected],
+      ['a body without data', json(200, null), unexpected],
+      ['a body that is not JSON', new Response('oops'), unexpected],
+    ])('turns %s into a gateway error without content', async (_, reply, reason) => {
+      const { gateway } = gatewayAnswering(reply);
+      await expect(gateway.getTokenizationKey()).resolves.toEqual(err(gatewayError(reason)));
+    });
+  });
+
   describe('charge', () => {
     it('sends one signed request authenticated with the private key', async () => {
       const { http, gateway } = gatewayAnswering(

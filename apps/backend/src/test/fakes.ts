@@ -85,6 +85,7 @@ export const mockTransactions = (): jest.Mocked<TransactionRepository> => ({
 
 export const mockGateway = (): jest.Mocked<PaymentGateway> => ({
   getAcceptance: jest.fn(),
+  getTokenizationKey: jest.fn(),
   charge: jest.fn(),
   getStatus: jest.fn(),
   confirmEvent: jest.fn(),

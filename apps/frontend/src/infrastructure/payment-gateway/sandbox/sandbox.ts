@@ -22,9 +22,8 @@ async function encrypt(card: Card, pem: string): Promise<string> {
     .encrypt(key);
 }
 
-function stringIn(body: unknown, field: string): string | undefined {
-  const data = (body as { data?: Record<string, unknown> } | null)?.data;
-  const value = data?.[field];
+function stringIn(container: unknown, field: string): string | undefined {
+  const value = (container as Record<string, unknown> | null | undefined)?.[field];
   return typeof value === 'string' && value ? value : undefined;
 }
 
@@ -40,12 +39,8 @@ export function sandboxTokenizer({ apiUrl, publicKey }: Settings): TokenizeCard 
     signal.addEventListener('abort', abort);
     if (signal.aborted) abort();
 
-    const request = (path: string, init: RequestInit = {}) =>
-      fetch(`${apiUrl}${path}`, {
-        ...init,
-        headers: { Authorization: `Bearer ${publicKey}`, 'Content-Type': 'application/json' },
-        signal: controller.signal,
-      }).catch(() => undefined);
+    const request = (url: string, init: RequestInit = {}) =>
+      fetch(url, { ...init, signal: controller.signal }).catch(() => undefined);
 
     // A body that fails to arrive is a network failure only when the timer or the caller cut it.
     const readJson = (response: Response) =>
@@ -53,7 +48,8 @@ export function sandboxTokenizer({ apiUrl, publicKey }: Settings): TokenizeCard 
     const unexpected = () => failed(controller.signal.aborted ? 'network' : 'unavailable');
 
     try {
-      const keyResponse = await request('/tokens/keys/tokenization');
+      // From our API: the gateway's key endpoint lacks the CORS header that browsers require.
+      const keyResponse = await request(`${__API_URL__}/tokenization-key`);
       if (!keyResponse) return failed('network');
       if (!keyResponse.ok) return failed('unavailable');
       const pem = stringIn(await readJson(keyResponse), 'publicKey');
@@ -62,14 +58,16 @@ export function sandboxTokenizer({ apiUrl, publicKey }: Settings): TokenizeCard 
       const payload = await encrypt(card, pem).catch(() => undefined);
       if (!payload) return failed('unavailable');
 
-      const response = await request('/tokens/cards', {
+      const response = await request(`${apiUrl}/tokens/cards`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${publicKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ payload }),
       });
       if (!response) return failed('network');
       if (response.status === 422) return failed('rejected');
       if (!response.ok) return failed('unavailable');
-      const token = stringIn(await readJson(response), 'id');
+      const body = (await readJson(response)) as { data?: unknown } | null | undefined;
+      const token = stringIn(body?.data, 'id');
       return token ? { ok: true, token } : unexpected();
     } finally {
       clearTimeout(timer);

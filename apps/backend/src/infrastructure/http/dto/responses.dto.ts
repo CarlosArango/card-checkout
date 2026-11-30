@@ -8,6 +8,7 @@ import type {
   ErrorResponse,
   ProductDetailResponse,
   ProductResponse,
+  TokenizationKeyResponse,
   TransactionResponse,
   TransactionStatus,
 } from '@card-checkout/contracts';
@@ -36,6 +37,10 @@ export class AcceptanceDocumentResponseDto implements AcceptanceDocumentResponse
 export class AcceptanceResponseDto implements AcceptanceResponse {
   @ApiProperty() terms!: AcceptanceDocumentResponseDto;
   @ApiProperty() personalData!: AcceptanceDocumentResponseDto;
+}
+
+export class TokenizationKeyResponseDto implements TokenizationKeyResponse {
+  @ApiProperty({ description: 'PEM, as the gateway sends it' }) publicKey!: string;
 }
 
 export class TransactionResponseDto implements TransactionResponse {

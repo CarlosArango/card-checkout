@@ -9,6 +9,7 @@ const card = {
   expYear: '30',
   holder: 'Ana Gómez',
 };
+const keyUrl = 'http://api.test/api/v1/tokenization-key';
 const apiUrl = 'https://sandbox.example.com/v1';
 const tokenize = sandboxTokenizer({ apiUrl, publicKey: 'pub_test_example' });
 
@@ -36,6 +37,7 @@ const hangingBody: Reply = ({ signal }) =>
 describe('sandboxTokenizer', () => {
   let privateKey: CryptoKey;
   let key: Reply;
+  let pem: string;
   let fetchSpy: jest.SpyInstance<Promise<Response>, Parameters<typeof fetch>>;
   const consoles = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) =>
     jest.spyOn(console, name).mockImplementation(() => undefined),
@@ -44,7 +46,8 @@ describe('sandboxTokenizer', () => {
   beforeAll(async () => {
     const pair = await generateKeyPair('RSA-OAEP-256', { extractable: true });
     privateKey = pair.privateKey;
-    key = json({ data: { publicKey: await exportSPKI(pair.publicKey) } });
+    pem = await exportSPKI(pair.publicKey);
+    key = json({ publicKey: pem });
   });
 
   const run = (keyReply: Reply, tokenReply: Reply, signal = new AbortController().signal) => {
@@ -65,16 +68,17 @@ describe('sandboxTokenizer', () => {
     const result = await run(key, json({ status: 'CREATED', data: { id: 'tok_test_1' } }, 201));
     expect(result).toEqual({ ok: true, token: 'tok_test_1' });
 
-    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
-      `${apiUrl}/tokens/keys/tokenization`,
-      `${apiUrl}/tokens/cards`,
-    ]);
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([keyUrl, `${apiUrl}/tokens/cards`]);
     for (const [url, init] of fetchSpy.mock.calls) {
-      expect(init?.headers).toMatchObject({ Authorization: 'Bearer pub_test_example' });
       expect(JSON.stringify([url, init])).not.toContain(card.number);
     }
+    expect(fetchSpy.mock.calls[0]![1]).toEqual({ signal: expect.any(AbortSignal) as AbortSignal });
 
     const init = fetchSpy.mock.calls[1]![1]!;
+    expect(init.headers).toEqual({
+      Authorization: 'Bearer pub_test_example',
+      'Content-Type': 'application/json',
+    });
     expect(init.method).toBe('POST');
     const body = JSON.parse(init.body as string) as { payload: string };
     expect(Object.keys(body)).toEqual(['payload']);
@@ -89,6 +93,17 @@ describe('sandboxTokenizer', () => {
     });
   });
 
+  it('encrypts with a key that has spaces instead of line breaks', async () => {
+    const spaced = json({ publicKey: pem.trim().replace(/\n/g, ' ') });
+    const created = json({ data: { id: 'tok_test_1' } }, 201);
+    expect(await run(spaced, created)).toEqual({ ok: true, token: 'tok_test_1' });
+
+    const { payload } = JSON.parse(fetchSpy.mock.calls[1]![1]!.body as string) as {
+      payload: string;
+    };
+    expect((await jwtDecrypt(payload, privateKey)).payload).toMatchObject({ number: card.number });
+  });
+
   it('reports a rejected card without the answer', async () => {
     const result = await run(key, json({ error: { messages: { number: [card.number] } } }, 422));
     expect(result).toEqual({ ok: false, kind: 'rejected' });
@@ -97,11 +112,11 @@ describe('sandboxTokenizer', () => {
   it.each<[string, Reply]>([
     ['401', json({}, 401)],
     ['422', json({}, 422)],
-    ['500', json({}, 500)],
-    ['a body without a key', json({ data: {} })],
+    ['502', json({}, 502)],
+    ['a body without a key', json({})],
     ['null', json(null)],
     ['invalid JSON', text('<html>')],
-    ['a key that cannot be used', json({ data: { publicKey: 'not a key' } })],
+    ['a key that cannot be used', json({ publicKey: 'not a key' })],
   ])('is unavailable when the key endpoint answers %s', async (_name, reply) => {
     expect(await run(reply, hang)).toEqual({ ok: false, kind: 'unavailable' });
   });
